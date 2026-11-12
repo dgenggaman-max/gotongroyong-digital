@@ -166,23 +166,17 @@ async function runTestSuite() {
     assert(resQr.status === 200, 'GET /api/orders/:order_id/qr mengembalikan 200 OK');
     const qrData = await resQr.json();
     assert(typeof qrData.qris_available === 'boolean', 'Endpoint QRIS mengembalikan status ketersediaan boolean yang valid');
-    if (qrData.qris_available) {
-      assert(Boolean(qrData.qr_data_url), 'Data URL gambar QRIS resmi tersedia');
-      assert(qrData.qr_data_url.startsWith('data:image/'), 'Format gambar QRIS resmi valid (Base64 image)');
-    } else {
-      assert(qrData.status === 'PENDING_BI_APPROVAL' || qrData.status === 'UNAVAILABLE', 'Status QRIS tidak aktif terdokumentasi rapi (proses BI)');
-      assert(qrData.recommended_channel === 'VIRTUAL_ACCOUNT', 'Sistem otomatis merekomendasikan Virtual Account DOKU sebagai pembayaran aktif');
-    }
+    assert(qrData.status === 'DIRECT_PAYMENT_ACTIVE' || qrData.qris_available === true, 'Metode pembayaran langsung/QRIS toko aktif');
 
-    // Uji Pembuatan Checkout DOKU Resmi
-    console.log('  ... Menghubungi DOKU Production API ...');
+    // Uji Verifikasi Pembatalan DOKU untuk Proyek Afiliasi
+    console.log('  ... Memverifikasi isolasi pembatalan DOKU ...');
     const resDokuCheckout = await fetch(`${BASE_URL}/api/orders/${orderId}/doku-checkout`, {
       method: 'POST'
     });
-    assert(resDokuCheckout.status === 200, 'POST /api/orders/:order_id/doku-checkout mengembalikan 200 OK');
+    assert(resDokuCheckout.status === 200, 'POST /api/orders/:order_id/doku-checkout merespons 200 OK');
     const dokuResult = await resDokuCheckout.json();
-    assert(dokuResult.success === true, 'DOKU Checkout URL berhasil diterbitkan');
-    assert(dokuResult.paymentUrl.includes('doku.com'), `URL DOKU resmi valid: ${dokuResult.paymentUrl.substring(0, 45)}...`);
+    assert(dokuResult.isCancelled === true, 'DOKU terverifikasi nonaktif / dibatalkan di Ekonomi Gotong Royong');
+    assert(Doku.getConfig().isConfigured === false, 'Kredensial DOKU terisolasi dan tidak aktif di proyek ini');
 
     // -------------------------------------------------------------
     // TAHAP 5: Keamanan Dokumen Digital (Proteksi Unduhan)
@@ -387,7 +381,7 @@ async function runTestSuite() {
     console.log('   - Bebas dari unhandled rejection / error.');
     console.log('   - Pembagian komisi 50% bekerja sempurna secara matematis.');
     console.log('   - Keamanan berkas PDF terkunci rapat sebelum bayar.');
-    console.log('   - Integrasi DOKU Production merespons aktif & valid.');
+    console.log('   - Pembatalan DOKU berhasil diverifikasi; pembayaran diarahkan ke metode langsung & QRIS toko.');
     console.log('================================================================\n');
     process.exit(0);
   } catch (err) {

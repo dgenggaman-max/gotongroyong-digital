@@ -264,7 +264,7 @@
       <div class="space-y-3 pt-2 max-w-sm mx-auto">
         <a id="btnBackToCheckout" href="#"
           class="block w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-600/30 text-base transition">
-          💳 Selesaikan Pembayaran di DOKU ➔
+          💳 Selesaikan Pembayaran di Halaman Checkout ➔
         </a>
         
         <button id="btnCheckStatusManual"
@@ -424,7 +424,7 @@
     // Tombol Cek Manual
     document.getElementById('btnCheckStatusManual').addEventListener('click', async () => {
       const btn = document.getElementById('btnCheckStatusManual');
-      btn.textContent = 'Memeriksa ke server bank DOKU...';
+      btn.textContent = 'Memeriksa status pembayaran...';
       await checkOrderStatus();
       btn.textContent = '🔄 Sudah Bayar? Klik untuk Cek Ulang Status';
     });

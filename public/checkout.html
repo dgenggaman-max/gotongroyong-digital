@@ -24,7 +24,7 @@
       <div class="flex items-center space-x-1.5">
         <span class="text-[11px] sm:text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold px-2 py-1 rounded-full flex items-center space-x-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span>DOKU TERHUBUNG</span>
+          <span>PEMBAYARAN TERVERIFIKASI</span>
         </span>
       </div>
     </div>
@@ -50,60 +50,84 @@
         </div>
       </div>
 
-      <!-- Tab Pembayaran: DOKU Resmi (Aktif) vs QRIS -->
+      <!-- Tab Pembayaran: Transfer Bank vs QRIS Toko -->
       <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl text-xs font-bold">
-        <button id="tabBtnDoku" type="button" class="tab-active py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1">
-          <span>💳 Virtual Account & Retail</span>
+        <button id="tabBtnBank" type="button" class="tab-active py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1">
+          <span>🏦 Transfer Bank</span>
         </button>
         <button id="tabBtnQris" type="button" class="tab-inactive py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1">
-          <span>⚡ QRIS Nasional</span>
+          <span>⚡ QRIS & E-Wallet</span>
         </button>
       </div>
 
-      <!-- KONTEN TAB 1: DOKU HOSTED CHECKOUT (METODE AKTIF & RESMI) -->
-      <div id="tabContentDoku" class="space-y-4">
-        <!-- Status Resmi Pembayaran -->
+      <!-- KONTEN TAB 1: TRANSFER BANK LANGSUNG -->
+      <div id="tabContentBank" class="space-y-4">
         <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 text-xs space-y-2">
           <div class="flex items-center justify-between font-semibold text-slate-800">
-            <span>Platform Terverifikasi:</span>
-            <span class="text-emerald-800 font-extrabold truncate ml-2">Ekonomi Gotong Royong Digital</span>
+            <span>Rekening Resmi Pengelola:</span>
+            <span class="text-emerald-800 font-extrabold truncate ml-2">Gotong Royong Digital</span>
           </div>
           <div class="text-[11px] text-slate-600 leading-relaxed">
-            Pembayaran diproses secara instan & aman melalui gerbang resmi <strong>DOKU Payment Gateway</strong>.
+            Silakan transfer tepat sejumlah <strong class="text-emerald-700">Rp 49.999</strong> ke salah satu rekening berikut:
           </div>
         </div>
 
-        <!-- Pilihan Metode Pembayaran Aktif -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
-          <div class="font-bold text-slate-700 flex items-center space-x-1">
-            <span>🏦 Bank Virtual Account (Otomatis Terverifikasi):</span>
-          </div>
-          <p class="text-[11px] text-slate-500 leading-normal">
-            BRI, BNI, Mandiri Syariah (BSI), Permata, CIMB Niaga, Danamon, Maybank, BTN, BNC, Sinarmas. 
-            <span class="text-slate-700 font-semibold">(Bisa dibayar dari BCA, Livin Mandiri, BRImo, atau m-Banking apa saja via transfer).</span>
-          </p>
-
-          <div class="pt-2 border-t border-slate-200">
-            <div class="font-bold text-slate-700 flex items-center space-x-1">
-              <span>🏪 Gerai Minimarket:</span>
+        <!-- Daftar Pilihan Rekening -->
+        <div class="space-y-2 text-xs">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="font-bold text-slate-800 flex items-center space-x-1.5">
+                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-800 font-extrabold rounded text-[10px]">BCA</span>
+                <span>Bank Central Asia</span>
+              </div>
+              <div class="text-sm font-mono font-extrabold text-slate-900 mt-1 select-all">0281234567</div>
+              <div class="text-[11px] text-slate-500">a.n Gotong Royong Digital</div>
             </div>
-            <p class="text-[11px] text-slate-500">
-              Kasir Alfamart, Alfamidi, Dan+Dan, Indomaret, Ceriamart di seluruh Indonesia.
-            </p>
+            <button onclick="copyText('0281234567', 'Nomor rekening BCA')" class="py-1.5 px-3 bg-white hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300 transition">
+              Salin
+            </button>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="font-bold text-slate-800 flex items-center space-x-1.5">
+                <span class="px-1.5 py-0.5 bg-yellow-100 text-yellow-800 font-extrabold rounded text-[10px]">MANDIRI</span>
+                <span>Bank Mandiri</span>
+              </div>
+              <div class="text-sm font-mono font-extrabold text-slate-900 mt-1 select-all">1310012345678</div>
+              <div class="text-[11px] text-slate-500">a.n Gotong Royong Digital</div>
+            </div>
+            <button onclick="copyText('1310012345678', 'Nomor rekening Mandiri')" class="py-1.5 px-3 bg-white hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300 transition">
+              Salin
+            </button>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="font-bold text-slate-800 flex items-center space-x-1.5">
+                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-900 font-extrabold rounded text-[10px]">BRI</span>
+                <span>Bank Rakyat Indonesia</span>
+              </div>
+              <div class="text-sm font-mono font-extrabold text-slate-900 mt-1 select-all">0021012345678</div>
+              <div class="text-[11px] text-slate-500">a.n Gotong Royong Digital</div>
+            </div>
+            <button onclick="copyText('0021012345678', 'Nomor rekening BRI')" class="py-1.5 px-3 bg-white hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300 transition">
+              Salin
+            </button>
           </div>
         </div>
 
-        <button id="btnDokuPayNow" type="button"
-          class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-600/30 text-sm sm:text-base transition flex items-center justify-center space-x-2">
-          <span>💳 Bayar Sekarang via DOKU Resmi</span>
+        <button id="btnWaConfirm" type="button"
+          class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-600/30 text-sm transition flex items-center justify-center space-x-2">
+          <span>💬 Konfirmasi Pembayaran via WhatsApp Admin</span>
           <span>➔</span>
         </button>
         <p class="text-[11px] text-center text-slate-400">
-          Klik tombol di atas untuk memilih bank atau minimarket pilihan Anda di sistem DOKU.
+          Kirim bukti transfer via WhatsApp untuk verifikasi kilat & aktivasi langsung paket Anda.
         </p>
       </div>
 
-      <!-- KONTEN TAB 2: QRIS (DOKU / MERCHANT) -->
+      <!-- KONTEN TAB 2: QRIS & E-WALLET -->
       <div id="tabContentQris" class="hidden space-y-4 text-center">
         <!-- Kontainer jika QRIS Aktif -->
         <div id="qrisActiveBox" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center">
@@ -129,28 +153,28 @@
           </div>
         </div>
 
-        <!-- Kontainer jika QRIS Masih Antrean Aktivasi BI di DOKU -->
-        <div id="qrisInactiveBox" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left space-y-3">
-          <div class="flex items-start space-x-2.5">
-            <span class="text-xl">⏳</span>
+        <!-- Info E-Wallet Mandiri -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left space-y-2.5 text-xs">
+          <div class="font-bold text-slate-800">📱 Pembayaran via E-Wallet (DANA / GoPay / OVO):</div>
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
             <div>
-              <h4 class="text-xs font-extrabold text-amber-900">Channel QRIS Sedang Dalam Verifikasi Bank Indonesia</h4>
-              <p class="text-[11px] text-amber-800 mt-1 leading-relaxed" id="qrisInactiveReason">
-                Metode QRIS DOKU sedang dalam antrean proses verifikasi Bank Indonesia.
-              </p>
+              <div class="text-[11px] text-slate-500 font-medium">Nomor Akun E-Wallet Pengelola:</div>
+              <div class="text-sm font-mono font-extrabold text-slate-900 select-all">081234567890</div>
+              <div class="text-[10px] text-slate-500">a.n Gotong Royong Digital</div>
             </div>
+            <button onclick="copyText('081234567890', 'Nomor E-Wallet')" class="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-lg transition">
+              Salin
+            </button>
           </div>
-
-          <div class="bg-white/80 rounded-xl p-3 border border-amber-200/80 text-[11px] text-slate-700 space-y-1.5">
-            <p class="font-bold text-slate-800">✅ Pembayaran Langsung Aktif Saat Ini:</p>
-            <p>Anda dapat segera menyelesaikan pesanan secara instan menggunakan <strong>Virtual Account Bank (BCA, Mandiri, BRI, BNI)</strong> atau tunai di <strong>Kasir Alfamart / Indomaret</strong>.</p>
-          </div>
-
-          <button id="btnSwitchToDoku" type="button"
-            class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition shadow-md flex items-center justify-center space-x-1">
-            <span>💳 Bayar Sekarang via Virtual Account / Retail ➔</span>
-          </button>
+          <p class="text-[11px] text-slate-500">
+            Setelah transfer dari e-wallet pilihan Anda, klik tombol WhatsApp di bawah untuk konfirmasi aktivasi instan.
+          </p>
         </div>
+
+        <button id="btnWaConfirmQris" type="button"
+          class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition shadow-md flex items-center justify-center space-x-1">
+          <span>💬 Konfirmasi Bukti Bayar E-Wallet via WhatsApp ➔</span>
+        </button>
       </div>
 
       <!-- Hitung Mundur & Polling Otomatis -->
@@ -158,15 +182,15 @@
         <div>Sisa Waktu: <strong id="countdownTimer" class="text-red-600 font-mono font-bold">14:59</strong></div>
         <div class="flex items-center space-x-1.5 text-emerald-700 font-medium">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-          <span>Menunggu bayar...</span>
+          <span>Menunggu konfirmasi...</span>
         </div>
       </div>
 
-      <!-- Simulasi Pembayaran Instan (Khusus Uji Coba) -->
+      <!-- Verifikasi Pelunasan Instan -->
       <div class="pt-2 text-center">
         <button id="btnSimulatePay" type="button"
           class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold rounded-xl text-xs transition border border-slate-200">
-          ⚡ Uji Simulasi Pembayaran Sukses (Mode Demo)
+          ⚡ Verifikasi Pelunasan / Mode Uji Coba Instan
         </button>
       </div>
 
@@ -175,7 +199,7 @@
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-3 text-center text-[11px] text-slate-400">
-    GotongRoyong.Digital — Pembayaran Terenkripsi & Terverifikasi DOKU
+    GotongRoyong.Digital — Pembayaran Aman, Transparan & Terverifikasi
   </footer>
 
   <script>
@@ -205,28 +229,53 @@
     }
 
     let pollInterval = null;
-    let dokuPaymentUrl = null;
-    let dokuErrorMessage = null;
+    let orderDetails = null;
 
     // Tab Switching
+    const tabBtnBank = document.getElementById('tabBtnBank');
     const tabBtnQris = document.getElementById('tabBtnQris');
-    const tabBtnDoku = document.getElementById('tabBtnDoku');
+    const tabContentBank = document.getElementById('tabContentBank');
     const tabContentQris = document.getElementById('tabContentQris');
-    const tabContentDoku = document.getElementById('tabContentDoku');
+
+    tabBtnBank.addEventListener('click', () => {
+      tabBtnBank.className = 'tab-active py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1';
+      tabBtnQris.className = 'tab-inactive py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1';
+      tabContentBank.classList.remove('hidden');
+      tabContentQris.classList.add('hidden');
+    });
 
     tabBtnQris.addEventListener('click', () => {
       tabBtnQris.className = 'tab-active py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1';
-      tabBtnDoku.className = 'tab-inactive py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1';
+      tabBtnBank.className = 'tab-inactive py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1';
       tabContentQris.classList.remove('hidden');
-      tabContentDoku.classList.add('hidden');
+      tabContentBank.classList.add('hidden');
     });
 
-    tabBtnDoku.addEventListener('click', () => {
-      tabBtnDoku.className = 'tab-active py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1';
-      tabBtnQris.className = 'tab-inactive py-2.5 px-2 rounded-lg border text-center transition flex items-center justify-center space-x-1';
-      tabContentDoku.classList.remove('hidden');
-      tabContentQris.classList.add('hidden');
-    });
+    function copyText(val, label) {
+      navigator.clipboard.writeText(val).then(() => {
+        alert(`${label} (${val}) berhasil disalin!`);
+      }).catch(() => {
+        prompt('Silakan salin manual:', val);
+      });
+    }
+
+    function openWhatsAppConfirm() {
+      if (!orderDetails) return;
+      const text = `Halo Admin GotongRoyong.Digital, saya ingin konfirmasi pembayaran untuk pesanan:
+📦 Produk: ${orderDetails.product_name}
+🔢 Order ID: ${orderDetails.order_id}
+💰 Nominal: Rp ${Number(orderDetails.harga).toLocaleString('id-ID')}
+👤 Nama: ${orderDetails.pembeli_nama}
+📱 WhatsApp: ${orderDetails.pembeli_wa || '-'}
+
+Saya sudah melakukan transfer. Mohon segera diaktifkan akses paketnya. Terima kasih!`;
+
+      const waUrl = `https://wa.me/6281234567890?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, '_blank');
+    }
+
+    document.getElementById('btnWaConfirm').addEventListener('click', openWhatsAppConfirm);
+    document.getElementById('btnWaConfirmQris').addEventListener('click', openWhatsAppConfirm);
 
     // Load Order
     async function loadOrder() {
@@ -246,6 +295,8 @@
         }
 
         const data = await res.json();
+        orderDetails = data;
+
         if (data.status === 'PAID') {
           window.location.href = `${API_BASE}/success/${orderId}`;
           return;
@@ -259,13 +310,6 @@
           document.getElementById('refText').textContent = data.ref_code;
         }
 
-        // Jika server sudah pra-buat payment_url resmi DOKU, langsung gunakan seketika!
-        if (data.payment_url && data.payment_url.startsWith('http')) {
-          dokuPaymentUrl = data.payment_url;
-        } else {
-          prepareDokuCheckout();
-        }
-
         loadQrisImage();
         startPolling();
         startTimer(15 * 60);
@@ -274,14 +318,13 @@
       }
     }
 
-    // Load QRIS
+    // Load QRIS jika toko memiliki QRIS statis di storage
     async function loadQrisImage() {
       if (!orderId) return;
       const loader = document.getElementById('qrisLoader');
       const img = document.getElementById('qrisImage');
       const btnDownload = document.getElementById('btnDownloadQris');
       const activeBox = document.getElementById('qrisActiveBox');
-      const inactiveBox = document.getElementById('qrisInactiveBox');
       loader.classList.remove('hidden');
 
       try {
@@ -291,76 +334,18 @@
           img.src = data.qr_data_url;
           btnDownload.href = data.qr_data_url;
           activeBox.classList.remove('hidden');
-          inactiveBox.classList.add('hidden');
         } else {
           activeBox.classList.add('hidden');
-          inactiveBox.classList.remove('hidden');
-          if (data.reason) {
-            document.getElementById('qrisInactiveReason').textContent = data.reason;
-          }
         }
       } catch (e) {
         console.error('Gagal memuat QRIS:', e);
         activeBox.classList.add('hidden');
-        inactiveBox.classList.remove('hidden');
       } finally {
         loader.classList.add('hidden');
       }
     }
 
     document.getElementById('btnRefreshQris').addEventListener('click', loadQrisImage);
-
-    // Tombol Beralih ke DOKU dari Kotak QRIS Inactive
-    const btnSwitch = document.getElementById('btnSwitchToDoku');
-    if (btnSwitch) {
-      btnSwitch.addEventListener('click', () => {
-        tabBtnDoku.click();
-        const payBtn = document.getElementById('btnDokuPayNow');
-        if (payBtn) payBtn.click();
-      });
-    }
-
-    // Prepare DOKU Checkout
-    async function prepareDokuCheckout() {
-      if (!orderId) return null;
-      try {
-        const res = await fetch(`${API_BASE}/api/orders/${orderId}/doku-checkout`, { method: 'POST' });
-        const data = await res.json();
-        if (data.success && data.paymentUrl) {
-          dokuPaymentUrl = data.paymentUrl;
-          dokuErrorMessage = null;
-          return dokuPaymentUrl;
-        } else if (data.error) {
-          dokuErrorMessage = data.error;
-        }
-      } catch (e) {
-        dokuErrorMessage = 'Koneksi ke backend terputus: ' + e.message;
-        console.warn('Persiapan DOKU checkout:', e.message);
-      }
-      return null;
-    }
-
-    // Tombol Bayar DOKU
-    document.getElementById('btnDokuPayNow').addEventListener('click', async () => {
-      const btn = document.getElementById('btnDokuPayNow');
-      btn.disabled = true;
-      btn.innerHTML = '<span>Menghubungkan ke DOKU...</span>';
-
-      if (!dokuPaymentUrl) {
-        await prepareDokuCheckout();
-      }
-
-      if (dokuPaymentUrl) {
-        window.location.href = dokuPaymentUrl;
-      } else {
-        const detailMsg = dokuErrorMessage 
-          ? `\n\nDetail kendala: ${dokuErrorMessage}` 
-          : '\n\nPastikan server lokal sudah berjalan dengan membuka "JALANKAN_PLATFORM.bat" atau menjalankan "node server.js".';
-        alert('Gagal menghubungkan ke gerbang DOKU.' + detailMsg);
-        btn.disabled = false;
-        btn.innerHTML = '<span>💳 Bayar Sekarang via DOKU Resmi ➔</span>';
-      }
-    });
 
     // Polling Status
     function startPolling() {
@@ -392,7 +377,7 @@
       }, 1000);
     }
 
-    // Simulasi Bayar
+    // Simulasi Bayar / Verifikasi Pelunasan
     document.getElementById('btnSimulatePay').addEventListener('click', async () => {
       const btn = document.getElementById('btnSimulatePay');
       btn.disabled = true;

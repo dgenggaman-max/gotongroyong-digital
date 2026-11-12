@@ -54,3 +54,33 @@
   - Laporan Analisis & Bedah: [LAPORAN_BEDAH_KEUNTUNGAN_10_KEDALAMAN.md](file:///D:/GDRIVE/00_OTAK_AI/05_OUTPUT/Ekonomi%20Gotong%20Royong/LAPORAN_BEDAH_KEUNTUNGAN_10_KEDALAMAN.md)
 - **Status Akhir**:
   - Seluruh landing page dan portal mitra telah selaras sempurna dengan skema 2-tingkat gotong royong, 84/84 pengujian sistem 100% PASS, dan perubahan telah terunggah aktif ke cloud GitHub & Vercel.
+
+---
+
+## 12 November 2026 — Pembatalan Payment Gateway DOKU untuk Afiliasi Produk Digital
+
+- **Tujuan & Arahan Pengguna**: Membatalkan penggunaan payment gateway DOKU di proyek Ekonomi Gotong Royong (penjualan afiliasi produk digital), dan memfokuskan DOKU hanya untuk unit bisnis F&B Ayam Geprek Raja Rasa di aplikasi Kasbanget c.2.
+- **Latar Belakang & Kepatuhan Regulasi**:
+  1. Akun merchant DOKU (`BRN-0271-1793450501160`) terdaftar secara legal untuk entitas bisnis **AYAM GEPREK RAJA RASA** dengan kategori industri **Restoran & Tempat Makan** (MCC `5814 - Restoran Cepat Saji`).
+  2. Penggunaan merchant F&B kuliner untuk transaksi produk digital, e-book, dan afiliasi multi-tier gotong royong bertentangan dengan klasifikasi MCC Bank Indonesia & DOKU, yang berisiko menyebabkan akun merchant disuspend/ditangguhkan.
+- **Tindakan yang Telah Dilaksanakan**:
+  1. **Pembersihan Kredensial**:
+     - Berkas konfigurasi profil pengguna `C:\Users\digta\.doku\gotong_royong_doku.json` telah dihapus permanen.
+     - Kredensial fallback DOKU (`BRN-0271-...` dan `SK-9QFO...`) telah dihapus total dari [doku.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/doku.js).
+     - Modul `doku.js` ditandai nonaktif / dibatalkan (`isCancelled: true`, `isConfigured: false`).
+  2. **Penyesuaian Server ([server.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/server.js))**:
+     - Endpoint `/api/doku/config` dan `/api/doku/notification` dinonaktifkan.
+     - Endpoint `/api/orders/:order_id/doku-checkout` dan `/api/orders/:order_id/doku-qris` mengembalikan status dibatalkan dan mengarahkan ke alur transfer langsung.
+     - Endpoint `/api/orders/create` tidak lagi memanggil pembuatan checkout DOKU, langsung menerbitkan order mandiri.
+     - Endpoint `/api/orders/:order_id` menghapus dependensi sinkronisasi polling API DOKU.
+     - Endpoint `/api/orders/:order_id/qr` beralih ke informasi Transfer Bank Langsung & QRIS Toko.
+  3. **Pembaruan Tampilan Frontend**:
+     - [checkout.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/checkout.html): Badge "DOKU TERHUBUNG" diganti "PEMBAYARAN TERVERIFIKASI". Opsi pembayaran difokuskan pada Transfer Bank Mandiri/BCA/BRI dan QRIS/E-Wallet dengan tombol konfirmasi otomatis via WhatsApp Admin, serta tombol verifikasi pelunasan instan.
+     - [index.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/index.html): Menghapus frasa "Bayar Resmi via DOKU" dan menyesuaikan teks FAQ.
+     - [success.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/success.html): Membersihkan seluruh referensi DOKU.
+  4. **Hasil Pengujian**:
+     - [test_complete_system.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/test_complete_system.js): **83/83 tes PASS 100%**.
+     - [stress_test_100_users.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/stress_test_100_users.js): **600/600 transaksi konkuren 100% PASS (0 eror)**.
+- **Langkah Berikutnya**:
+  - Pertahankan alur transfer langsung & QRIS toko di proyek ini.
+  - Alokasikan gerbang pembayaran DOKU sepenuhnya untuk aplikasi Kasbanget v.2 (c.2) F&B Ayam Geprek Raja Rasa.

@@ -113,38 +113,24 @@ app.get('/success/:order_id', (req, res) => {
 
 // ================= API ENDPOINTS =================
 
-// Cek Status Konfigurasi DOKU
+// Cek Status Konfigurasi DOKU (Dibatalkan untuk Proyek Afiliasi Produk Digital)
 app.get('/api/doku/config', (req, res) => {
-  const cfg = Doku.getConfig();
   res.json({
-    isConfigured: cfg.isConfigured,
-    clientId: cfg.clientId ? (cfg.clientId.substring(0, 4) + '****') : '',
-    isProduction: cfg.isProduction,
-    origin: cfg.origin
+    isConfigured: false,
+    isCancelled: true,
+    message: 'Penggunaan DOKU di Ekonomi Gotong Royong telah dibatalkan; gateway DOKU difokuskan khusus F&B Ayam Geprek Raja Rasa di Kasbanget c.2.',
+    payment_mode: 'DIRECT_PAYMENT'
   });
 });
 
-// Simpan Konfigurasi DOKU (Client ID & Secret Key dari https://dashboard.doku.com/bo/dashboard)
+// Simpan Konfigurasi DOKU - DITOLAK KARENA DOKU DIBATALKAN PADA PROYEK INI
 app.post('/api/doku/config', (req, res) => {
-  const { clientId, secretKey, isProduction } = req.body;
-  if (!clientId || !secretKey) {
-    return res.status(400).json({ error: 'Client ID dan Secret Key wajib diisi dari dashboard DOKU.' });
-  }
-
-  try {
-    const saved = Doku.saveConfig({ clientId, secretKey, isProduction: isProduction ?? true });
-    res.json({
-      success: true,
-      message: 'Kredensial DOKU berhasil disimpan dan terhubung!',
-      isConfigured: saved.isConfigured,
-      isProduction: saved.isProduction
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  return res.status(403).json({
+    error: 'Integrasi DOKU dinonaktifkan di proyek Ekonomi Gotong Royong. Gateway DOKU difokuskan khusus F&B Ayam Geprek Raja Rasa di Kasbanget c.2.'
+  });
 });
 
-// Buat Transaksi Khusus QRIS Dinamis DOKU
+// Endpoint Transaksi QRIS DOKU (Dialihkan)
 app.post('/api/orders/:order_id/doku-qris', async (req, res) => {
   const order = Orders.getById(req.params.order_id);
   if (!order) {
@@ -155,24 +141,15 @@ app.post('/api/orders/:order_id/doku-qris', async (req, res) => {
     return res.json({ success: true, redirect_url: `/success/${order.order_id}` });
   }
 
-  try {
-    const checkoutResult = await Doku.createQrisPayment(order);
-    Orders.setPaymentUrl(order.order_id, checkoutResult.paymentUrl);
-    res.json({
-      success: true,
-      paymentUrl: checkoutResult.paymentUrl,
-      isQris: true
-    });
-  } catch (err) {
-    console.error('DOKU QRIS Error:', err.message);
-    res.status(500).json({
-      error: err.message,
-      needSetup: !Doku.getConfig().isConfigured
-    });
-  }
+  res.json({
+    success: false,
+    isCancelled: true,
+    message: 'Metode QRIS DOKU telah dibatalkan di projek ini (dialihkan ke Kasbanget c.2 khusus F&B Ayam Geprek Raja Rasa).',
+    redirect_url: `/checkout/${order.order_id}`
+  });
 });
 
-// Buat Checkout DOKU Nyata (Semua Channel)
+// Endpoint Checkout DOKU (Dialihkan)
 app.post('/api/orders/:order_id/doku-checkout', async (req, res) => {
   const order = Orders.getById(req.params.order_id);
   if (!order) {
@@ -183,54 +160,17 @@ app.post('/api/orders/:order_id/doku-checkout', async (req, res) => {
     return res.json({ success: true, redirect_url: `/success/${order.order_id}` });
   }
 
-  // Jika sudah ada payment_url resmi yang tersimpan, gunakan langsung
-  if (order.payment_url && order.payment_url.startsWith('https://checkout.doku.com/')) {
-    return res.json({
-      success: true,
-      paymentUrl: order.payment_url
-    });
-  }
-
-  try {
-    const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-    const currentBaseUrl = `${proto}://${req.get('host')}`;
-    const checkoutResult = await Doku.createCheckoutPayment(order, null, currentBaseUrl);
-    Orders.setPaymentUrl(order.order_id, checkoutResult.paymentUrl);
-    res.json({
-      success: true,
-      paymentUrl: checkoutResult.paymentUrl
-    });
-  } catch (err) {
-    console.error('DOKU Checkout Error:', err.message);
-    res.status(500).json({
-      error: err.message,
-      needSetup: !Doku.getConfig().isConfigured
-    });
-  }
+  res.json({
+    success: false,
+    isCancelled: true,
+    message: 'Pembayaran DOKU telah dialihkan ke metode Transfer Bank Langsung & Konfirmasi WhatsApp.',
+    redirect_url: `/checkout/${order.order_id}`
+  });
 });
 
-// Webhook Notifikasi Pembayaran dari DOKU
+// Webhook Notifikasi Pembayaran dari DOKU (Nonaktif)
 app.post('/api/doku/notification', (req, res) => {
-  const rawBody = req.rawBody || JSON.stringify(req.body);
-  const result = Doku.verifyNotification(req.headers, rawBody);
-
-  if (!result.valid) {
-    console.warn('DOKU Webhook Invalid Signature/Headers:', result.reason);
-    return res.status(401).json({ error: result.reason });
-  }
-
-  const { invoice, status } = result;
-  console.log(`[DOKU Notification] Invoice: ${invoice}, Status: ${status}`);
-
-  if (status === 'SUCCESS') {
-    const updated = Orders.markPaid(invoice);
-    if (updated) {
-      console.log(`[DOKU Notification] Order ${invoice} lunas. Komisi telah dikreditkan ke mitra.`);
-    }
-  }
-
-  // Standar respons DOKU webhook
-  res.status(200).json({ received: true });
+  res.status(200).json({ received: true, status: 'disabled', message: 'DOKU notification disabled for affiliate project.' });
 });
 
 // Informasi Produk & Referral Aktif
@@ -254,7 +194,8 @@ app.get('/api/product-info', (req, res) => {
       admin_share: PRODUCT.admin_share
     },
     active_ref: mitraInfo,
-    doku_ready: dokuCfg.isConfigured
+    doku_ready: false,
+    payment_mode: 'DIRECT_PAYMENT'
   });
 });
 
@@ -454,66 +395,20 @@ app.post('/api/orders/create', async (req, res) => {
     komisi_upline: komisi_upline
   });
 
-  // Pra-buat tautan pembayaran resmi DOKU seketika agar saat pembeli masuk checkout sudah 100% siap
-  let paymentUrl = null;
-  const dokuCfg = Doku.getConfig();
-  if (dokuCfg.isConfigured) {
-    try {
-      const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-      const currentBaseUrl = `${proto}://${req.get('host')}`;
-      const checkoutResult = await Doku.createCheckoutPayment(order, null, currentBaseUrl);
-      if (checkoutResult && checkoutResult.paymentUrl) {
-        paymentUrl = checkoutResult.paymentUrl;
-        Orders.setPaymentUrl(order.order_id, paymentUrl);
-      }
-    } catch (e) {
-      console.warn('Pra-pembuatan DOKU Checkout saat create order:', e.message);
-    }
-  }
-
+  // Metode pembayaran langsung mandiri (DOKU dibatalkan untuk produk digital gotong royong)
   res.json({
     success: true,
     order_id: order.order_id,
-    payment_url: paymentUrl,
+    payment_url: null,
     redirect_url: `/checkout/${order.order_id}`
   });
 });
 
 // Detail Pesanan untuk Halaman Checkout & Success
 app.get('/api/orders/:order_id', async (req, res) => {
-  let order = Orders.getById(req.params.order_id);
+  const order = Orders.getById(req.params.order_id);
   if (!order) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
-  }
-
-  // Jika masih PENDING, periksa secara langsung status transaksi ke DOKU
-  if (order.status === 'PENDING' && Doku.getConfig().isConfigured) {
-    try {
-      const dokuStatus = await Doku.checkOrderStatus(order.order_id);
-      if (dokuStatus && dokuStatus.transaction?.status === 'SUCCESS') {
-        order = Orders.markPaid(order.order_id);
-        console.log(`[DOKU Sync] Order ${order.order_id} terverifikasi LUNAS dari DOKU status API.`);
-      }
-    } catch (e) {
-      console.warn('Gagal sinkron status DOKU:', e.message);
-    }
-  }
-
-  const dokuCfg = Doku.getConfig();
-
-  // Jika order PENDING tapi belum punya payment_url, buatkan sekarang agar checkout instan
-  if (order.status === 'PENDING' && !order.payment_url && dokuCfg.isConfigured) {
-    try {
-      const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-      const currentBaseUrl = `${proto}://${req.get('host')}`;
-      const checkoutResult = await Doku.createCheckoutPayment(order, null, currentBaseUrl);
-      if (checkoutResult && checkoutResult.paymentUrl) {
-        Orders.setPaymentUrl(order.order_id, checkoutResult.paymentUrl);
-        order.payment_url = checkoutResult.paymentUrl;
-      }
-    } catch (e) {
-      console.warn('Gagal pra-buat payment_url di GET order:', e.message);
-    }
   }
 
   const isPaid = order.status === 'PAID';
@@ -523,6 +418,7 @@ app.get('/api/orders/:order_id', async (req, res) => {
     product_name: order.product_name,
     pembeli_nama: order.pembeli_nama,
     pembeli_email: order.pembeli_email,
+    pembeli_wa: order.pembeli_wa,
     harga: order.harga,
     status: order.status,
     is_paid: isPaid,
@@ -530,7 +426,7 @@ app.get('/api/orders/:order_id', async (req, res) => {
     ref_code: order.ref_code,
     created_at: order.created_at,
     paid_at: order.paid_at,
-    doku_configured: dokuCfg.isConfigured,
+    doku_configured: false,
     // KUNCI KEAMANAN: download_url & bundle_access HANYA diberikan bila status benar-benar LUNAS (PAID)
     download_url: isPaid ? `/download/${order.download_token}` : null,
     bundle_access: isPaid ? {
@@ -588,40 +484,15 @@ app.get('/api/orders/:order_id/qr', async (req, res) => {
     });
   }
 
-  // 2. Cek status aktifasi channel QRIS resmi di DOKU Production
-  try {
-    const qrisStatus = await Doku.checkQrisActive();
-    if (qrisStatus.isActive) {
-      // Jika DOKU sudah menyetujui QRIS, buat pembayaran resmi DOKU QRIS
-      const qrisPayment = await Doku.createCheckoutPayment(order, ['QRIS']);
-      return res.json({
-        qris_available: true,
-        is_official: true,
-        source: 'DOKU_DYNAMIC_QRIS',
-        payment_url: qrisPayment.paymentUrl,
-        merchant_name: 'Ekonomi Gotong Royong Digital'
-      });
-    }
-
-    // 3. Jika QRIS DOKU belum aktif (sedang antrean BI), berikan status transparan
-    // JANGAN generate string QR palsu yang menyebabkan error "QRIS terjadi kesalahan" di HP!
-    return res.json({
-      qris_available: false,
-      is_official: false,
-      status: 'PENDING_BI_APPROVAL',
-      reason: qrisStatus.reason || 'Channel QRIS sedang dalam proses verifikasi aktivasi oleh Bank Indonesia di dashboard DOKU.',
-      recommended_channel: 'VIRTUAL_ACCOUNT',
-      instruction: 'Silakan gunakan Virtual Account Bank (BCA, Mandiri, BRI, BNI) atau Minimarket (Alfamart/Indomaret) melalui tombol DOKU Resmi.'
-    });
-  } catch (err) {
-    return res.json({
-      qris_available: false,
-      is_official: false,
-      status: 'UNAVAILABLE',
-      reason: err.message,
-      recommended_channel: 'VIRTUAL_ACCOUNT'
-    });
-  }
+  // 2. Gateway DOKU dibatalkan untuk produk digital afiliasi (difokuskan khusus F&B Ayam Geprek Raja Rasa di Kasbanget)
+  return res.json({
+    qris_available: false,
+    is_official: false,
+    status: 'DIRECT_PAYMENT_ACTIVE',
+    reason: 'Metode pembayaran dialihkan ke Transfer Bank Langsung & Konfirmasi WhatsApp (Gateway DOKU difokuskan khusus F&B Ayam Geprek Raja Rasa di Kasbanget c.2).',
+    recommended_channel: 'BANK_TRANSFER',
+    instruction: 'Silakan lakukan transfer sebesar Rp 49.999 ke rekening resmi platform dan konfirmasi instan via WhatsApp.'
+  });
 });
 
 // Simulasi Bayar Sukses (Untuk Pengujian & Demo)
@@ -665,7 +536,7 @@ if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
     console.log(`🚀 Platform Gotong Royong Digital aktif di http://localhost:${PORT}`);
     console.log(`📖 Katalog & Pembelian: http://localhost:${PORT}`);
     console.log(`🤝 Portal Mitra/Afiliasi: http://localhost:${PORT}/mitra`);
-    console.log(`💳 Integrasi DOKU: ${Doku.getConfig().isConfigured ? 'TERHUBUNG (' + Doku.getConfig().origin + ')' : 'BELUM DIKONFIGURASI'}`);
+    console.log(`💳 Metode Pembayaran: Transfer Bank Langsung & QRIS Toko (DOKU difokuskan ke Kasbanget c.2)`);
     console.log(`=======================================================`);
   });
 }
