@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const QRCode = require('qrcode');
 const { db, Mitra, Orders } = require('./db');
 const { Doku } = require('./doku');
+const { LynkId } = require('./lynkid');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -296,6 +297,165 @@ app.post('/api/doku/notification', (req, res) => {
   res.status(200).json({ received: true, invoice });
 });
 
+// ================= API PAYMENT GATEWAY LYNK.ID (VERSI A - HYBRID WEBHOOK) =================
+
+// Cek Konfigurasi Lynk.id
+app.get('/api/lynkid/config', (req, res) => {
+  const cfg = LynkId.getConfig();
+  const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const baseUrl = `${proto}://${req.get('host')}`;
+  res.json({
+    isConfigured: cfg.isConfigured,
+    hasSecretKey: cfg.hasSecretKey,
+    productUrl: cfg.productUrl,
+    webhookUrl: `${baseUrl}/api/webhook/lynk`,
+    enabled: cfg.enabled,
+    mode: 'HYBRID_WEBHOOK'
+  });
+});
+
+// Simpan Konfigurasi Lynk.id (Diproteksi Keamanan Admin / Localhost)
+app.post('/api/lynkid/config', (req, res) => {
+  const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
+  const adminKey = req.headers['x-admin-key'] || req.body.adminKey;
+  if (!isLocal && adminKey !== (process.env.ADMIN_KEY || 'gotongroyong-admin')) {
+    return res.status(403).json({ error: 'Akses ditolak: konfigurasi gateway hanya dapat diubah oleh administrator.' });
+  }
+
+  const { productUrl, secretKey, enabled } = req.body;
+  try {
+    const saved = LynkId.saveConfig({ productUrl, secretKey, enabled });
+    const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+    const baseUrl = `${proto}://${req.get('host')}`;
+    res.json({
+      success: true,
+      message: 'Konfigurasi Lynk.id berhasil disimpan!',
+      isConfigured: saved.isConfigured,
+      hasSecretKey: saved.hasSecretKey,
+      productUrl: saved.productUrl,
+      webhookUrl: `${baseUrl}/api/webhook/lynk`,
+      enabled: saved.enabled
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Buat Checkout Lynk.id Terarah
+app.post('/api/orders/:order_id/lynkid-checkout', (req, res) => {
+  const cleanOrderId = String(req.params.order_id || '').trim();
+  const order = Orders.getById(cleanOrderId);
+  if (!order) {
+    return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+  }
+
+  if (order.status === 'PAID') {
+    return res.json({ success: true, redirect_url: `/success/${order.order_id}` });
+  }
+
+  const paymentUrl = LynkId.buildPaymentUrl(order);
+  Orders.setPaymentUrl(order.order_id, paymentUrl);
+
+  res.json({
+    success: true,
+    paymentUrl,
+    order_id: order.order_id
+  });
+});
+
+// Webhook Notifikasi Pembayaran Lynk.id (Verifikasi Kriptografis HMAC-SHA256 & Distribusi Komisi 2-Tingkat)
+app.post(['/api/webhook/lynk', '/api/lynkid/webhook', '/api/lynk/webhook'], (req, res) => {
+  const rawBody = req.rawBody || JSON.stringify(req.body);
+  const result = LynkId.verifyWebhook(req.headers, rawBody, req.body);
+
+  if (!result.valid) {
+    console.warn('[SECURITY ALERT] Lynk.id Webhook Ditolak:', result.reason);
+    return res.status(401).json({ error: 'Verifikasi keamanan webhook Lynk.id gagal.', reason: result.reason });
+  }
+
+  console.log(`[LYNK.ID Webhook] Diterima valid. Invoice: ${result.invoice || 'Auto'}, Event: ${result.eventName}, IsPaid: ${result.isPaid}`);
+
+  let order = null;
+
+  // 1. Cari pesanan berdasarkan Invoice / Order ID
+  if (result.invoice) {
+    order = Orders.getById(result.invoice);
+  }
+
+  // 2. Jika tidak ditemukan via invoice, cocokkan via email / nomor WA pesanan yang PENDING
+  if (!order && (result.customer.email || result.customer.whatsapp)) {
+    let query = "SELECT * FROM orders WHERE status = 'PENDING' ";
+    const params = [];
+    if (result.customer.email && result.customer.whatsapp) {
+      query += 'AND (pembeli_email = ? OR pembeli_wa = ?) ';
+      params.push(result.customer.email.toLowerCase().trim(), result.customer.whatsapp.replace(/\D/g, ''));
+    } else if (result.customer.email) {
+      query += 'AND pembeli_email = ? ';
+      params.push(result.customer.email.toLowerCase().trim());
+    } else {
+      query += 'AND pembeli_wa = ? ';
+      params.push(result.customer.whatsapp.replace(/\D/g, ''));
+    }
+    query += 'ORDER BY id DESC LIMIT 1';
+    order = db.prepare(query).get(...params);
+  }
+
+  // 3. Proteksi Manipulasi Harga (Anti-Price Tampering) jika pesanan sudah ada
+  if (order && result.amount > 0 && Number(order.harga) !== Number(result.amount)) {
+    console.error(`[SECURITY ALERT] Nominal Lynk.id tidak cocok! DB: ${order.harga}, Lynk.id: ${result.amount}`);
+    return res.status(400).json({ error: 'Nominal pembayaran tidak cocok dengan tagihan sistem.' });
+  }
+
+  // 4. Jika pesanan belum ada (pembeli beli langsung dari storefront Lynk.id)
+  if (!order) {
+    const ref_code = result.refCode || null;
+    let komisi_mitra = 0;
+    let upline_ref = null;
+    let komisi_upline = 0;
+
+    if (ref_code) {
+      const directMitra = Mitra.getByRef(ref_code);
+      if (directMitra) {
+        komisi_mitra = PRODUCT.commission_mitra;
+        if (directMitra.upline_ref) {
+          const uplineMitra = Mitra.getByRef(directMitra.upline_ref);
+          if (uplineMitra) {
+            upline_ref = uplineMitra.ref_code;
+            komisi_upline = PRODUCT.commission_upline;
+          }
+        }
+      }
+    }
+
+    order = Orders.create({
+      pembeli_nama: result.customer.nama || 'Pelanggan Lynk.id',
+      pembeli_email: result.customer.email || 'customer@lynk.id',
+      pembeli_wa: result.customer.whatsapp || '08123456789',
+      product_id: PRODUCT.id,
+      product_name: PRODUCT.name,
+      harga: result.amount || PRODUCT.price,
+      ref_code: ref_code,
+      komisi_mitra: komisi_mitra,
+      upline_ref: upline_ref,
+      komisi_upline: komisi_upline
+    });
+    console.log(`[LYNK.ID Webhook] Pesanan baru otomatis dibuat: ${order.order_id} (Ref: ${ref_code || 'Tanpa Ref'})`);
+  }
+
+  // 5. Jika status pembayaran valid / lunas, tandai lunas & distribusikan bagi hasil
+  if (result.isPaid) {
+    Orders.markPaid(order.order_id);
+    console.log(`[LYNK.ID Webhook] Pesanan ${order.order_id} berhasil diset LUNAS & komisi 2-tingkat otomatis tersalurkan.`);
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'Webhook Lynk.id berhasil diproses.',
+    order_id: order.order_id,
+    status: 'PAID'
+  });
+});
+
 // ================= ENDPOINT BISNIS & SISTEM AFILIASI =================
 
 // Informasi Produk & Referral Aktif
@@ -308,6 +468,7 @@ app.get('/api/product-info', (req, res) => {
     }
   }
   const dokuCfg = Doku.getConfig();
+  const lynkCfg = LynkId.getConfig();
   res.json({
     product: {
       id: PRODUCT.id,
@@ -320,7 +481,9 @@ app.get('/api/product-info', (req, res) => {
     },
     active_ref: mitraInfo,
     doku_ready: dokuCfg.isConfigured,
-    payment_mode: 'DOKU_PAYMENT_GATEWAY'
+    lynkid_ready: lynkCfg.isConfigured,
+    lynkid_url: lynkCfg.productUrl,
+    payment_mode: 'HYBRID_GATEWAY'
   });
 });
 

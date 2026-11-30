@@ -11,6 +11,7 @@ const crypto = require('node:crypto');
 const app = require('./server');
 const { db, Mitra, Orders } = require('./db');
 const { Doku } = require('./doku');
+const { LynkId } = require('./lynkid');
 
 const BASE_URL = 'http://localhost:3000';
 
@@ -21,10 +22,15 @@ async function runTestSuite() {
   console.log('================================================================\n');
 
   let serverInstance = null;
-  // Pastikan konfigurasi DOKU aktif untuk pengujian sistem
+  // Pastikan konfigurasi DOKU & Lynk.id aktif untuk pengujian sistem
   if (!Doku.getConfig().isConfigured) {
     Doku.saveConfig({ clientId: 'BRN-0205-1796014470006', secretKey: 'SK-TEST-DOKU-GOTONGROYONG' });
   }
+  LynkId.saveConfig({
+    productUrl: 'https://lynk.id/gotongroyong/membangun-yang-bernilai',
+    secretKey: 'SK-LYNK-GOTONGROYONG-TEST',
+    enabled: true
+  });
 
   // Pastikan server aktif
   try {
@@ -295,6 +301,171 @@ async function runTestSuite() {
     // Periksa status pesanan berubah menjadi PAID otomatis oleh Webhook DOKU
     const orderAfterWebhook = Orders.getById(orderId);
     assert(orderAfterWebhook.status === 'PAID', 'Pesanan otomatis beralih ke status PAID setelah webhook diverifikasi');
+
+    // -------------------------------------------------------------
+    // TAHAP 4B: Verifikasi Payment Gateway Lynk.id (Versi A - Hybrid Webhook)
+    // -------------------------------------------------------------
+    console.log('\n⚡ TAHAP 4B: Verifikasi Integrasi Lynk.id & Webhook Kriptografis');
+
+    // 4B.1 Cek Endpoint Konfigurasi Lynk.id
+    const resLynkCfg = await fetch(`${BASE_URL}/api/lynkid/config`);
+    assert(resLynkCfg.status === 200, 'GET /api/lynkid/config mengembalikan 200 OK');
+    const lynkCfgData = await resLynkCfg.json();
+    assert(lynkCfgData.isConfigured === true, 'Lynk.id terkonfigurasi (isConfigured: true)');
+    assert(lynkCfgData.hasSecretKey === true, 'Lynk.id memiliki secret key untuk HMAC-SHA256');
+    assert(lynkCfgData.webhookUrl.includes('/api/webhook/lynk'), 'URL Webhook Lynk.id valid dan terdaftar');
+
+    // 4B.2 Daftarkan Mitra Khusus Uji Coba Lynk.id
+    const lynkMitraRef = `lynku${randomSuffix}`;
+    const resRegLynkMitra = await fetch(`${BASE_URL}/api/mitra/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nama: `Mitra Lynk ${randomSuffix}`,
+        whatsapp: `08127777${randomSuffix}`,
+        rekening_bank: `BCA 77778888 a.n Lynk ${randomSuffix}`,
+        custom_ref: lynkMitraRef
+      })
+    });
+    assert(resRegLynkMitra.status === 200, 'Pendaftaran mitra uji Lynk.id berhasil (200 OK)');
+
+    // 4B.3 Buat Pesanan Khusus Uji Coba Checkout Lynk.id
+    const resLynkOrderCreate = await fetch(`${BASE_URL}/api/orders/create`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pembeli_nama: 'Pembeli Lynk Test',
+        pembeli_email: 'pembeli.lynk@example.com',
+        pembeli_wa: '081288887777',
+        ref_code: lynkMitraRef
+      })
+    });
+    assert(resLynkOrderCreate.status === 200, 'Pembuatan pesanan untuk Lynk.id sukses (200 OK)');
+    const lynkOrderData = await resLynkOrderCreate.json();
+    const lynkOrderId = lynkOrderData.order_id;
+    assert(Boolean(lynkOrderId), `Order ID terbit untuk Lynk.id: ${lynkOrderId}`);
+
+    // 4B.4 Ambil Tautan Checkout Lynk.id Terarah
+    const resLynkCheckout = await fetch(`${BASE_URL}/api/orders/${lynkOrderId}/lynkid-checkout`, { method: 'POST' });
+    assert(resLynkCheckout.status === 200, 'POST /api/orders/:order_id/lynkid-checkout sukses (200 OK)');
+    const lynkCheckoutData = await resLynkCheckout.json();
+    assert(lynkCheckoutData.paymentUrl.includes('lynk.id'), 'Tautan pembayaran mengarah ke Lynk.id');
+    assert(lynkCheckoutData.paymentUrl.includes(lynkOrderId), 'Tautan menyematkan parameter order_id/ref_id');
+    assert(lynkCheckoutData.paymentUrl.includes(lynkMitraRef), 'Tautan menyematkan kode referral mitra');
+
+    // 4B.5 Uji Keamanan Kriptografis Webhook Lynk.id (Anti-Spoofing & Price Tampering)
+    const lynkSecret = LynkId.getConfig().secretKey;
+    
+    // a. Webhook Lynk.id dengan signature palsu (Harus Ditolak 401)
+    const fakeLynkPayload = JSON.stringify({
+      event: 'payment.received',
+      data: {
+        message_action: 'SUCCESS',
+        message_data: {
+          refId: lynkOrderId,
+          totals: { grandTotal: 49999 }
+        }
+      }
+    });
+    const resFakeLynk = await fetch(`${BASE_URL}/api/webhook/lynk`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-lynk-signature': 'fake_hex_signature_attack_vector'
+      },
+      body: fakeLynkPayload
+    });
+    assert(resFakeLynk.status === 401, 'Keamanan Siber: Webhook Lynk.id dengan signature palsu DITOLAK (401)');
+
+    // b. Webhook Lynk.id dengan Price Tampering (Harus Ditolak 400)
+    const tamperLynkPayload = JSON.stringify({
+      event: 'payment.received',
+      data: {
+        message_action: 'SUCCESS',
+        message_data: {
+          refId: lynkOrderId,
+          totals: { grandTotal: 5000 } // Nominal dimanipulasi dari 49.999 jadi 5.000
+        }
+      }
+    });
+    const tamperSig = crypto.createHmac('sha256', lynkSecret).update(tamperLynkPayload).digest('hex');
+    const resTamperLynk = await fetch(`${BASE_URL}/api/webhook/lynk`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-lynk-signature': tamperSig
+      },
+      body: tamperLynkPayload
+    });
+    assert(resTamperLynk.status === 400, 'Keamanan Siber: Price tampering Lynk.id berhasil DITOLAK (400 Bad Request)');
+
+    // c. Webhook Lynk.id Resmi & Sah (200 OK)
+    const validLynkPayload = JSON.stringify({
+      event: 'payment.received',
+      data: {
+        message_action: 'SUCCESS',
+        message_code: '0',
+        message_data: {
+          refId: lynkOrderId,
+          createdAt: new Date().toISOString(),
+          customer: {
+            name: 'Pembeli Lynk Test',
+            email: 'pembeli.lynk@example.com',
+            phone: '081288887777'
+          },
+          totals: {
+            grandTotal: 49999,
+            totalPrice: 49999
+          }
+        }
+      }
+    });
+    const validLynkSig = crypto.createHmac('sha256', lynkSecret).update(validLynkPayload).digest('hex');
+    const resValidLynk = await fetch(`${BASE_URL}/api/webhook/lynk`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-lynk-signature': validLynkSig
+      },
+      body: validLynkPayload
+    });
+    assert(resValidLynk.status === 200, 'Keamanan Siber: Webhook sah Lynk.id diverifikasi 100% SUKSES (200 OK)');
+
+    // Verifikasi status pesanan Lynk.id berubah menjadi PAID
+    const orderAfterLynk = Orders.getById(lynkOrderId);
+    assert(orderAfterLynk.status === 'PAID', 'Pesanan Lynk.id otomatis beralih ke status PAID');
+
+    // 4B.6 Uji Pembelian Langsung di Lynk.id (Auto-Create Order & Multi-Tier Split)
+    const directStorefrontPayload = JSON.stringify({
+      event: 'payment.received',
+      data: {
+        message_action: 'SUCCESS',
+        message_data: {
+          refId: 'LYNK-DIRECT-' + Date.now(),
+          customer: {
+            name: 'Konsumen Toko Langsung',
+            email: 'direct.store@example.com',
+            phone: '085522334455'
+          },
+          totals: { grandTotal: 49999 },
+          custom_fields: { ref: lynkMitraRef }
+        }
+      }
+    });
+    const directStoreSig = crypto.createHmac('sha256', lynkSecret).update(directStorefrontPayload).digest('hex');
+    const resDirectStore = await fetch(`${BASE_URL}/api/webhook/lynk`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-lynk-signature': directStoreSig
+      },
+      body: directStorefrontPayload
+    });
+    assert(resDirectStore.status === 200, 'Webhook penjualan langsung Lynk.id berhasil diproses (200 OK)');
+    const directStoreRes = await resDirectStore.json();
+    const autoCreatedOrder = Orders.getById(directStoreRes.order_id);
+    assert(autoCreatedOrder.status === 'PAID', 'Pesanan langsung auto-create berstatus PAID');
+    assert(autoCreatedOrder.komisi_mitra === 25000, 'Komisi mitra Tier 1 pas Rp 25.000 pada auto-create');
 
     // -------------------------------------------------------------
     // TAHAP 5: Keamanan Dokumen Digital (Proteksi Unduhan)

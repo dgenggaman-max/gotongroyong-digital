@@ -128,3 +128,49 @@
 - **Langkah Berikutnya**:
   - Jalankan platform lokal dengan [JALANKAN_PLATFORM.bat](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/JALANKAN_PLATFORM.bat).
   - Lakukan 1 transaksi uji coba untuk mengonfirmasi kelancaran live settlement di DOKU Back Office.
+
+---
+
+## 30 November 2026 (Sesi 2) — Integrasi Payment Gateway Lynk.id Versi A (Model Hibrida / Webhook Otomatis 2-Tingkat)
+
+- **Diperbarui**: 2026-11-30 (15:25 WIB), Antigravity AI
+- **Tujuan & Arahan Pengguna**: Mengintegrasikan layanan pembayaran Lynk.id (`https://lynk.id/v2/admin/dashboard`) sebagai payment gateway utama melalui Versi A (Model Hibrida Webhook) secara mandiri, siap pakai langsung, bebas eror, serta mempertahankan skema afiliasi gotong royong 2-tingkat (Tier 1 50% Rp 25.000, Tier 2 10% Rp 5.000, Platform 40% Rp 19.999).
+- **Keputusan yang Berlaku**:
+  1. **Modul Integrasi Lynk.id ([lynkid.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/lynkid.js))**:
+     - Mengelola konfigurasi URL produk toko (`productUrl`) dan Merchant/Secret Key (`secretKey`).
+     - Menyimpan konfigurasi secara aman di luar repositori publik (`~/.lynkid/gotong_royong_lynkid.json`).
+     - Membangun tautan checkout terarah (`buildPaymentUrl`) dengan parameter pelacakan pesanan (`ref_id`, `order_id`, `ref`, `name`, `email`, `phone`).
+     - Memvalidasi webhook menggunakan enkripsi HMAC-SHA256 (`x-lynk-signature`) dengan perbandingan waktu-konstan (`crypto.timingSafeEqual`) untuk menolak webhook palsu.
+     - Mendukung berbagai varian struktur payload transaksi dari Lynk.id (`data.message_data`, direct fields, custom_fields).
+  2. **Endpoint Server Terintegrasi ([server.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/server.js))**:
+     - `GET /api/lynkid/config`: Membaca status aktivasi, URL produk, dan URL webhook publik.
+     - `POST /api/lynkid/config`: Memperbarui konfigurasi (diproteksi hak akses admin).
+     - `POST /api/orders/:order_id/lynkid-checkout`: Menghasilkan URL kasir pembayaran Lynk.id untuk pesanan terkait.
+     - `POST /api/webhook/lynk` (dan alias `/api/lynkid/webhook`, `/api/lynk/webhook`): Endpoint penerima notifikasi pelunasan dari Lynk.id.
+       - Memverifikasi tanda tangan digital HMAC-SHA256.
+       - Mencocokkan pesanan berdasarkan `refId`, email, atau nomor WhatsApp.
+       - Menolak manipulasi harga (Anti-Price Tampering).
+       - Jika pembeli membeli langsung di etalase Lynk.id (*Direct Storefront Purchase*), server secara cerdas meng-*auto-create* pesanan di SQLite, mendeteksi mitra referral, langsung membagikan komisi 2-tingkat, dan menerbitkan token unduhan resmi.
+       - Mengubah status pesanan menjadi `PAID` dan menyalurkan hak komisi secara instan & idempotensial.
+  3. **Antarmuka Checkout 3-Metode ([checkout.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/checkout.html))**:
+     - Tab 1 (Utama & Default): **⚡ Lynk.id** (QRIS Semua Bank & E-Wallet, Virtual Account BCA/Mandiri/BRI/BNI, Minimarket, dan Kartu Online).
+     - Tab 2: **💳 Gerbang DOKU Resmi**.
+     - Tab 3: **🏦 Transfer Bank & QRIS Manual**.
+  4. **Panduan Praktis di Portal Mitra ([mitra.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/mitra.html))**:
+     - Menampilkan kotak instruksi integrasi webhook yang menyajikan URL webhook aktif lengkap dengan tombol salin 1-klik untuk dipasang di `Settings -> Integrations -> Webhook` dashboard Lynk.id.
+- **Artefak dan Lokasi**:
+  - [lynkid.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/lynkid.js)
+  - [server.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/server.js)
+  - [public/checkout.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/checkout.html)
+  - [public/mitra.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/mitra.html)
+  - [test_complete_system.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/test_complete_system.js)
+  - Laporan Resmi: [LAPORAN_INTEGRASI_LYNKID_HYBRID_2026-11-30.md](file:///D:/GDRIVE/00_OTAK_AI/05_OUTPUT/Ekonomi%20Gotong%20Royong/LAPORAN_INTEGRASI_LYNKID_HYBRID_2026-11-30.md)
+- **Pengujian serta Bukti**:
+  - `test_complete_system.js`: **86/86 tes PASS 100% (0 eror)** mencakup konfigurasi Lynk.id, tautan checkout terarah, penolakan signature palsu, penolakan price tampering, pelunasan webhook resmi, dan transaksi storefront langsung.
+  - `stress_test_100_users.js`: **600/600 transaksi konkuren 100% PASS (0 eror)**.
+  - `test_flow.js`: **100% PASS**.
+- **Langkah Berikutnya**:
+  - Buka dashboard Lynk.id di `https://lynk.id/v2/admin/dashboard`.
+  - Masuk ke menu **Settings** -> **Integrations** -> **Webhooks**.
+  - Masukkan URL Webhook: `https://gotongroyong-digital.vercel.app/api/webhook/lynk` lalu klik Save.
+  - Salin Secret / Merchant Key yang dimunculkan Lynk.id ke pengaturan server atau jalankan pengujian pembayaran perdana.
