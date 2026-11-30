@@ -1,7 +1,9 @@
 node_modules/
 gotong_royong.db
+gotong_royong.db*
 npm-debug.log
 yarn-error.log
 .doku/
+.agents/
 *.tmp
 *.png

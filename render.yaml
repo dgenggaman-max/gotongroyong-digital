@@ -6,9 +6,11 @@ services:
     region: singapore
     buildCommand: npm install
     startCommand: node server.js
+    healthCheckPath: /api/product-info
+    autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: 24.2.0
+        value: 22.12.0
       - key: PORT
         value: 10000
       - key: DOKU_CLIENT_ID
@@ -17,3 +19,5 @@ services:
         sync: false
       - key: DOKU_ENV
         value: production
+      - key: APP_BASE_URL
+        sync: false

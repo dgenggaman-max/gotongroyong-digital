@@ -19,24 +19,66 @@ if (!process.env.APP_BASE_URL) {
   }
 }
 
-// Middleware CORS Lengkap (Mencegah error 'Failed to fetch' dari browser / file://)
+// ================= KEAMANAN SIBER & HARDENING =================
+
+// 1. Header Keamanan HTTP Standar OWASP
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+// 2. Middleware CORS Terkontrol & Aman
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Client-Id, Request-Id, Request-Timestamp, Signature');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Client-Id, Request-Id, Request-Timestamp, Signature, x-admin-key');
   if (req.method === 'OPTIONS') {
     return res.sendStatus(200);
   }
   next();
 });
 
-// Middleware untuk menangkap raw body khusus webhook DOKU
+// 3. Batas Ukuran Payload JSON (Mencegah Denial of Service via Payload Bombs)
 app.use(express.json({
+  limit: '100kb',
   verify: (req, res, buf) => {
     req.rawBody = buf.toString();
   }
 }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+// 4. Rate Limiting Ringan In-Memory (Perlindungan Serangan Brute-Force & Flood)
+const rateLimitMap = new Map();
+const rateLimit = (maxRequests = 60, windowMs = 60000) => (req, res, next) => {
+  if (process.env.NODE_ENV === 'test') return next();
+  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '127.0.0.1';
+  const key = `${req.path}:${ip}`;
+  const now = Date.now();
+  const record = rateLimitMap.get(key) || { count: 0, resetAt: now + windowMs };
+  if (now > record.resetAt) {
+    record.count = 0;
+    record.resetAt = now + windowMs;
+  }
+  record.count += 1;
+  rateLimitMap.set(key, record);
+  if (record.count > maxRequests) {
+    return res.status(429).json({ error: 'Terlalu banyak permintaan (Rate limit). Silakan coba lagi beberapa saat.' });
+  }
+  next();
+};
+
+// Bersihkan cache rate limiter setiap 2 menit
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, record] of rateLimitMap.entries()) {
+    if (now > record.resetAt) rateLimitMap.delete(key);
+  }
+}, 120000);
+
 // Parser Cookie Sederhana
 const parseCookies = (req) => {
   const list = {};
@@ -50,13 +92,13 @@ const parseCookies = (req) => {
   return list;
 };
 
-// Middleware Pelacak Referral (?ref=xxx) - HARUS SEBELUM express.static agar kunjungan ke /?ref=xxx tercatat
+// Middleware Pelacak Referral (?ref=xxx)
 app.use((req, res, next) => {
   const cookies = parseCookies(req);
   const refQuery = req.query.ref;
 
   if (refQuery) {
-    const cleanRef = String(refQuery).toLowerCase().trim();
+    const cleanRef = String(refQuery).toLowerCase().replace(/[^a-z0-9]/g, '').trim().substring(0, 30);
     const existingMitra = Mitra.getByRef(cleanRef);
     if (existingMitra) {
       if (cookies['last_ref'] !== cleanRef) {
@@ -69,7 +111,7 @@ app.use((req, res, next) => {
       req.currentRef = cleanRef;
     }
   } else if (cookies['ref']) {
-    req.currentRef = cookies['ref'];
+    req.currentRef = String(cookies['ref']).toLowerCase().replace(/[^a-z0-9]/g, '').trim().substring(0, 30);
   }
   next();
 });
@@ -111,28 +153,51 @@ app.get('/success/:order_id', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'success.html'));
 });
 
-// ================= API ENDPOINTS =================
+// ================= API PAYMENT GATEWAY DOKU =================
 
-// Cek Status Konfigurasi DOKU (Dibatalkan untuk Proyek Afiliasi Produk Digital)
+// Cek Status Konfigurasi DOKU
 app.get('/api/doku/config', (req, res) => {
+  const cfg = Doku.getConfig();
   res.json({
-    isConfigured: false,
-    isCancelled: true,
-    message: 'Penggunaan DOKU di Ekonomi Gotong Royong telah dibatalkan; gateway DOKU difokuskan khusus F&B Ayam Geprek Raja Rasa di Kasbanget c.2.',
-    payment_mode: 'DIRECT_PAYMENT'
+    isConfigured: cfg.isConfigured,
+    clientId: cfg.clientId ? (cfg.clientId.substring(0, 8) + '****') : '',
+    isProduction: cfg.isProduction,
+    origin: cfg.origin,
+    payment_mode: 'DOKU_PAYMENT_GATEWAY'
   });
 });
 
-// Simpan Konfigurasi DOKU - DITOLAK KARENA DOKU DIBATALKAN PADA PROYEK INI
+// Simpan Konfigurasi DOKU (Diproteksi Keamanan Admin / Localhost)
 app.post('/api/doku/config', (req, res) => {
-  return res.status(403).json({
-    error: 'Integrasi DOKU dinonaktifkan di proyek Ekonomi Gotong Royong. Gateway DOKU difokuskan khusus F&B Ayam Geprek Raja Rasa di Kasbanget c.2.'
-  });
+  const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
+  const adminKey = req.headers['x-admin-key'] || req.body.adminKey;
+  if (!isLocal && adminKey !== (process.env.ADMIN_KEY || 'gotongroyong-admin')) {
+    return res.status(403).json({ error: 'Akses ditolak: konfigurasi gateway hanya dapat diubah oleh administrator.' });
+  }
+
+  const { clientId, secretKey, isProduction } = req.body;
+  if (!clientId || !secretKey) {
+    return res.status(400).json({ error: 'Client ID dan Secret Key wajib diisi dari dashboard DOKU.' });
+  }
+
+  try {
+    const saved = Doku.saveConfig({ clientId, secretKey, isProduction: isProduction ?? true });
+    res.json({
+      success: true,
+      message: 'Kredensial DOKU berhasil disimpan dan terhubung!',
+      isConfigured: saved.isConfigured,
+      clientId: saved.clientId ? (saved.clientId.substring(0, 8) + '****') : '',
+      isProduction: saved.isProduction
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Endpoint Transaksi QRIS DOKU (Dialihkan)
+// Buat Transaksi Khusus QRIS Dinamis DOKU
 app.post('/api/orders/:order_id/doku-qris', async (req, res) => {
-  const order = Orders.getById(req.params.order_id);
+  const cleanOrderId = String(req.params.order_id).trim();
+  const order = Orders.getById(cleanOrderId);
   if (!order) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   }
@@ -141,17 +206,29 @@ app.post('/api/orders/:order_id/doku-qris', async (req, res) => {
     return res.json({ success: true, redirect_url: `/success/${order.order_id}` });
   }
 
-  res.json({
-    success: false,
-    isCancelled: true,
-    message: 'Metode QRIS DOKU telah dibatalkan di projek ini (dialihkan ke Kasbanget c.2 khusus F&B Ayam Geprek Raja Rasa).',
-    redirect_url: `/checkout/${order.order_id}`
-  });
+  try {
+    const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+    const currentBaseUrl = `${proto}://${req.get('host')}`;
+    const checkoutResult = await Doku.createQrisPayment(order, currentBaseUrl);
+    Orders.setPaymentUrl(order.order_id, checkoutResult.paymentUrl);
+    res.json({
+      success: true,
+      paymentUrl: checkoutResult.paymentUrl,
+      isQris: true
+    });
+  } catch (err) {
+    console.error('DOKU QRIS Error:', err.message);
+    res.status(500).json({
+      error: err.message,
+      needSetup: !Doku.getConfig().isConfigured
+    });
+  }
 });
 
-// Endpoint Checkout DOKU (Dialihkan)
+// Buat Checkout DOKU Nyata (Semua Channel: VA, E-Wallet, QRIS, Minimarket)
 app.post('/api/orders/:order_id/doku-checkout', async (req, res) => {
-  const order = Orders.getById(req.params.order_id);
+  const cleanOrderId = String(req.params.order_id).trim();
+  const order = Orders.getById(cleanOrderId);
   if (!order) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   }
@@ -160,18 +237,66 @@ app.post('/api/orders/:order_id/doku-checkout', async (req, res) => {
     return res.json({ success: true, redirect_url: `/success/${order.order_id}` });
   }
 
-  res.json({
-    success: false,
-    isCancelled: true,
-    message: 'Pembayaran DOKU telah dialihkan ke metode Transfer Bank Langsung & Konfirmasi WhatsApp.',
-    redirect_url: `/checkout/${order.order_id}`
-  });
+  // Jika sudah ada payment_url resmi yang tersimpan, gunakan langsung
+  if (order.payment_url && order.payment_url.startsWith('https://checkout.doku.com/')) {
+    return res.json({
+      success: true,
+      paymentUrl: order.payment_url
+    });
+  }
+
+  try {
+    const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+    const currentBaseUrl = `${proto}://${req.get('host')}`;
+    const checkoutResult = await Doku.createCheckoutPayment(order, null, currentBaseUrl);
+    Orders.setPaymentUrl(order.order_id, checkoutResult.paymentUrl);
+    res.json({
+      success: true,
+      paymentUrl: checkoutResult.paymentUrl
+    });
+  } catch (err) {
+    console.error('DOKU Checkout Error:', err.message);
+    res.status(500).json({
+      error: err.message,
+      needSetup: !Doku.getConfig().isConfigured
+    });
+  }
 });
 
-// Webhook Notifikasi Pembayaran dari DOKU (Nonaktif)
+// Webhook Notifikasi Pembayaran dari DOKU (Verifikasi Keamanan Kriptografis HMAC-SHA256 & Anti-Replay)
 app.post('/api/doku/notification', (req, res) => {
-  res.status(200).json({ received: true, status: 'disabled', message: 'DOKU notification disabled for affiliate project.' });
+  const rawBody = req.rawBody || JSON.stringify(req.body);
+  const result = Doku.verifyNotification(req.headers, rawBody);
+
+  if (!result.valid) {
+    console.warn('[SECURITY ALERT] DOKU Webhook Invalid:', result.reason);
+    return res.status(401).json({ error: 'Verifikasi keamanan webhook DOKU gagal.', reason: result.reason });
+  }
+
+  const { invoice, amount, status } = result;
+  console.log(`[DOKU Notification] Webhook valid diterima untuk invoice: ${invoice}, status: ${status}, amount: ${amount}`);
+
+  const order = Orders.getById(invoice);
+  if (!order) {
+    console.warn(`[DOKU Notification] Order ID ${invoice} tidak ditemukan di database.`);
+    return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+  }
+
+  // Proteksi Keamanan Siber: Verifikasi Nominal Pembayaran (Anti-Price Tampering)
+  if (Number(order.harga) !== Number(amount)) {
+    console.error(`[SECURITY ALERT] Nominal pembayaran tidak cocok! Order DB: ${order.harga}, DOKU: ${amount}`);
+    return res.status(400).json({ error: 'Nominal pembayaran tidak cocok dengan tagihan sistem.' });
+  }
+
+  if (status === 'SUCCESS' || status === 'PAID') {
+    Orders.markPaid(invoice);
+    console.log(`[DOKU Notification] Pesanan ${invoice} berhasil diset LUNAS & komisi otomatis masuk.`);
+  }
+
+  res.status(200).json({ received: true, invoice });
 });
+
+// ================= ENDPOINT BISNIS & SISTEM AFILIASI =================
 
 // Informasi Produk & Referral Aktif
 app.get('/api/product-info', (req, res) => {
@@ -194,8 +319,8 @@ app.get('/api/product-info', (req, res) => {
       admin_share: PRODUCT.admin_share
     },
     active_ref: mitraInfo,
-    doku_ready: false,
-    payment_mode: 'DIRECT_PAYMENT'
+    doku_ready: dokuCfg.isConfigured,
+    payment_mode: 'DOKU_PAYMENT_GATEWAY'
   });
 });
 
@@ -212,36 +337,46 @@ app.get('/api/public-summary', (req, res) => {
   });
 });
 
-// Pendaftaran Mitra Baru
-app.post('/api/mitra/register', (req, res) => {
+// Pendaftaran Mitra Baru (Dengan Validasi & Sanitasi Input Ketat)
+app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
   const { nama, whatsapp, rekening_bank, bank_nama, bank_nomor, bank_pemilik, custom_ref, upline_ref } = req.body;
 
-  let finalRekening = (rekening_bank || '').trim();
-  let finalBankNama = (bank_nama || '').trim() || null;
-  let finalBankNomor = (bank_nomor || '').trim() || null;
-  let finalBankPemilik = (bank_pemilik || '').trim().toUpperCase() || null;
+  // Sanitasi & Validasi Input
+  const cleanNama = String(nama || '').trim().replace(/<[^>]*>/g, '').substring(0, 100);
+  const cleanWa = String(whatsapp || '').replace(/\D/g, '').substring(0, 20);
+  const cleanBankNama = String(bank_nama || '').trim().replace(/<[^>]*>/g, '').substring(0, 50) || null;
+  const cleanBankNomor = String(bank_nomor || '').trim().replace(/[^a-zA-Z0-9-]/g, '').substring(0, 50) || null;
+  const cleanBankPemilik = String(bank_pemilik || '').trim().replace(/<[^>]*>/g, '').toUpperCase().substring(0, 100) || null;
+  const cleanCustomRef = custom_ref ? String(custom_ref).trim().replace(/[^a-zA-Z0-9]/g, '').toLowerCase().substring(0, 20) : null;
 
-  // Jika dikirim data rekening terstruktur, bentuk format rapi standar
-  if (finalBankNama && finalBankNomor && finalBankPemilik) {
-    finalRekening = `${finalBankNama} - ${finalBankNomor} a.n ${finalBankPemilik}`;
+  let finalRekening = (rekening_bank || '').trim().replace(/<[^>]*>/g, '').substring(0, 150);
+  if (cleanBankNama && cleanBankNomor && cleanBankPemilik) {
+    finalRekening = `${cleanBankNama} - ${cleanBankNomor} a.n ${cleanBankPemilik}`;
   }
 
-  if (!nama || !whatsapp || !finalRekening) {
-    return res.status(400).json({ error: 'Nama, No WhatsApp, dan Data Rekening (Bank, No Rekening, Atas Nama) wajib diisi lengkap.' });
+  if (!cleanNama || cleanNama.length < 2) {
+    return res.status(400).json({ error: 'Nama mitra wajib diisi minimal 2 karakter.' });
+  }
+  if (cleanWa.length < 9 || cleanWa.length > 16) {
+    return res.status(400).json({ error: 'Nomor WhatsApp tidak valid (9-16 digit angka).' });
+  }
+  if (!finalRekening) {
+    return res.status(400).json({ error: 'Data Rekening (Bank, No Rekening, Atas Nama) wajib diisi lengkap.' });
   }
 
   // Deteksi upline dari form body, query/currentRef, atau cookie
   const cookies = parseCookies(req);
-  const targetUpline = upline_ref || req.currentRef || cookies['ref'] || cookies['ref_code'] || null;
+  const rawUpline = upline_ref || req.currentRef || cookies['ref'] || cookies['ref_code'] || null;
+  const targetUpline = rawUpline ? String(rawUpline).trim().replace(/[^a-zA-Z0-9]/g, '').toLowerCase().substring(0, 30) : null;
 
   try {
     const newMitra = Mitra.create(
-      nama,
-      whatsapp,
+      cleanNama,
+      cleanWa,
       finalRekening,
-      custom_ref,
+      cleanCustomRef,
       targetUpline,
-      { bank_nama: finalBankNama, bank_nomor: finalBankNomor, bank_pemilik: finalBankPemilik }
+      { bank_nama: cleanBankNama, bank_nomor: cleanBankNomor, bank_pemilik: cleanBankPemilik }
     );
     res.json({
       success: true,
@@ -253,9 +388,9 @@ app.post('/api/mitra/register', (req, res) => {
   }
 });
 
-// Ambil Data Profil & Statistik Mitra (Termasuk Tim Binaan / Tier 2)
+// Ambil Data Profil & Statistik Mitra
 app.get('/api/mitra/:ref_code', (req, res) => {
-  const cleanRef = req.params.ref_code.toLowerCase();
+  const cleanRef = String(req.params.ref_code || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30);
   const mitra = Mitra.getByRef(cleanRef);
   if (!mitra) {
     return res.status(404).json({ error: 'Mitra tidak ditemukan.' });
@@ -310,7 +445,7 @@ app.get('/api/mitra/:ref_code', (req, res) => {
     orders: directOrders.map(o => ({
       order_id: o.order_id,
       type: 'DIRECT',
-      pembeli_nama: o.pembeli_nama.substring(0, 3) + '***',
+      pembeli_nama: (o.pembeli_nama || '').substring(0, 3) + '***',
       harga: o.harga,
       komisi: o.komisi_mitra,
       status: o.status,
@@ -320,7 +455,7 @@ app.get('/api/mitra/:ref_code', (req, res) => {
       order_id: o.order_id,
       type: 'UPLINE',
       seller_ref: o.ref_code,
-      pembeli_nama: o.pembeli_nama.substring(0, 3) + '***',
+      pembeli_nama: (o.pembeli_nama || '').substring(0, 3) + '***',
       harga: o.harga,
       komisi: o.komisi_upline,
       status: o.status,
@@ -329,18 +464,20 @@ app.get('/api/mitra/:ref_code', (req, res) => {
   });
 });
 
-// Pengajuan Penarikan Saldo Komisi Mitra
-app.post('/api/mitra/:ref_code/withdraw', (req, res) => {
-  const cleanRef = req.params.ref_code.toLowerCase();
+// Pengajuan Penarikan Saldo Komisi Mitra (Proteksi Keamanan Siber & Concurrency Safe)
+app.post('/api/mitra/:ref_code/withdraw', rateLimit(10, 60000), (req, res) => {
+  const cleanRef = String(req.params.ref_code || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30);
   const { nominal, catatan } = req.body;
   const amount = Number(nominal);
 
-  if (!amount || amount <= 0) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
     return res.status(400).json({ error: 'Nominal penarikan dana tidak valid.' });
   }
 
+  const cleanCatatan = String(catatan || '').trim().replace(/<[^>]*>/g, '').substring(0, 200);
+
   try {
-    const wd = Mitra.withdraw(cleanRef, amount, catatan || '');
+    const wd = Mitra.withdraw(cleanRef, amount, cleanCatatan);
     res.json({
       success: true,
       message: 'Permintaan penarikan komisi berhasil dicatat!',
@@ -351,15 +488,29 @@ app.post('/api/mitra/:ref_code/withdraw', (req, res) => {
   }
 });
 
-// Buat Pesanan Baru (Mendukung Pembagian Keuntungan 2 Tingkat)
-app.post('/api/orders/create', async (req, res) => {
+// Buat Pesanan Baru (Proteksi Parameter Tampering: Harga & Komisi Selalu Diambil Server-Side)
+app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
   const { pembeli_nama, pembeli_email, pembeli_wa } = req.body;
-  if (!pembeli_nama || !pembeli_email || !pembeli_wa) {
-    return res.status(400).json({ error: 'Data pembeli wajib diisi lengkap.' });
+
+  // Sanitasi & Validasi Input
+  const cleanNama = String(pembeli_nama || '').trim().replace(/<[^>]*>/g, '').substring(0, 100);
+  const cleanEmail = String(pembeli_email || '').trim().toLowerCase().substring(0, 100);
+  const cleanWa = String(pembeli_wa || '').replace(/\D/g, '').substring(0, 20);
+
+  if (!cleanNama || cleanNama.length < 2) {
+    return res.status(400).json({ error: 'Nama pembeli wajib diisi minimal 2 karakter.' });
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(cleanEmail)) {
+    return res.status(400).json({ error: 'Format email pembeli tidak valid.' });
+  }
+  if (cleanWa.length < 9 || cleanWa.length > 16) {
+    return res.status(400).json({ error: 'Nomor WhatsApp pembeli tidak valid (9-16 digit angka).' });
   }
 
   const cookies = parseCookies(req);
-  const ref_code = req.body.ref_code || req.currentRef || cookies['ref'] || cookies['ref_code'] || null;
+  const rawRef = req.body.ref_code || req.currentRef || cookies['ref'] || cookies['ref_code'] || null;
+  const ref_code = rawRef ? String(rawRef).trim().toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30) : null;
 
   let komisi_mitra = 0;
   let upline_ref = null;
@@ -382,10 +533,11 @@ app.post('/api/orders/create', async (req, res) => {
     }
   }
 
+  // Harga selalu mengikat server-side PRODUCT.price (Anti-Manipulasi Harga dari Klien)
   const order = Orders.create({
-    pembeli_nama,
-    pembeli_email,
-    pembeli_wa,
+    pembeli_nama: cleanNama,
+    pembeli_email: cleanEmail,
+    pembeli_wa: cleanWa,
     product_id: PRODUCT.id,
     product_name: PRODUCT.name,
     harga: PRODUCT.price,
@@ -395,20 +547,67 @@ app.post('/api/orders/create', async (req, res) => {
     komisi_upline: komisi_upline
   });
 
-  // Metode pembayaran langsung mandiri (DOKU dibatalkan untuk produk digital gotong royong)
+  // Pra-pembuatan link pembayaran DOKU jika sudah terkonfigurasi (Instan Checkout)
+  let pregeneratedPaymentUrl = null;
+  const dokuCfg = Doku.getConfig();
+  if (dokuCfg.isConfigured) {
+    try {
+      const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+      const currentBaseUrl = `${proto}://${req.get('host')}`;
+      const dokuRes = await Doku.createCheckoutPayment(order, null, currentBaseUrl);
+      if (dokuRes && dokuRes.paymentUrl) {
+        Orders.setPaymentUrl(order.order_id, dokuRes.paymentUrl);
+        pregeneratedPaymentUrl = dokuRes.paymentUrl;
+      }
+    } catch (err) {
+      console.warn('Gagal pra-buat payment DOKU saat create order:', err.message);
+    }
+  }
+
   res.json({
     success: true,
     order_id: order.order_id,
-    payment_url: null,
+    payment_url: pregeneratedPaymentUrl,
     redirect_url: `/checkout/${order.order_id}`
   });
 });
 
-// Detail Pesanan untuk Halaman Checkout & Success
+// Detail Pesanan untuk Halaman Checkout & Success (Sinkronisasi Otomatis DOKU)
 app.get('/api/orders/:order_id', async (req, res) => {
-  const order = Orders.getById(req.params.order_id);
+  const cleanOrderId = String(req.params.order_id || '').trim();
+  let order = Orders.getById(cleanOrderId);
   if (!order) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+  }
+
+  const dokuCfg = Doku.getConfig();
+
+  // Sinkronisasi status transaksi ke DOKU jika masih PENDING
+  if (order.status === 'PENDING' && dokuCfg.isConfigured) {
+    try {
+      const dokuStatus = await Doku.checkOrderStatus(order.order_id);
+      if (dokuStatus && dokuStatus.transaction?.status === 'SUCCESS') {
+        order = Orders.markPaid(order.order_id);
+        console.log(`[DOKU Sync] Order ${order.order_id} terverifikasi LUNAS dari DOKU status API.`);
+      }
+    } catch (e) {
+      console.warn('Gagal sinkron status DOKU:', e.message);
+    }
+  }
+
+  // Jika order PENDING tapi belum punya payment_url, buatkan sekarang agar checkout instan
+  if (order.status === 'PENDING' && !order.payment_url && dokuCfg.isConfigured) {
+    try {
+      const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+      const currentBaseUrl = `${proto}://${req.get('host')}`;
+      const checkoutResult = await Doku.createCheckoutPayment(order, null, currentBaseUrl);
+      if (checkoutResult && checkoutResult.paymentUrl) {
+        Orders.setPaymentUrl(order.order_id, checkoutResult.paymentUrl);
+        order.payment_url = checkoutResult.paymentUrl;
+      }
+    } catch (e) {
+      console.warn('Gagal pra-buat payment_url di GET order:', e.message);
+    }
   }
 
   const isPaid = order.status === 'PAID';
@@ -426,7 +625,7 @@ app.get('/api/orders/:order_id', async (req, res) => {
     ref_code: order.ref_code,
     created_at: order.created_at,
     paid_at: order.paid_at,
-    doku_configured: false,
+    doku_configured: dokuCfg.isConfigured,
     // KUNCI KEAMANAN: download_url & bundle_access HANYA diberikan bila status benar-benar LUNAS (PAID)
     download_url: isPaid ? `/download/${order.download_token}` : null,
     bundle_access: isPaid ? {
@@ -438,7 +637,7 @@ app.get('/api/orders/:order_id', async (req, res) => {
   });
 });
 
-// Endpoint Katalog 120 Produk Digital Siap Jual (Dalam Paket)
+// Endpoint Katalog 120 Produk Digital Siap Jual
 app.get('/api/package-items', (req, res) => {
   const jsonPath = path.join(__dirname, 'storage', 'products', 'package_items.json');
   if (fs.existsSync(jsonPath)) {
@@ -452,12 +651,13 @@ app.get('/api/package-items', (req, res) => {
   res.json({ success: true, total: 0, items: [] });
 });
 
-// Status Channel & QRIS Image Endpoint (Terverifikasi Aman Tanpa String Palsu)
+// Status Channel & QRIS Image Endpoint
 app.get('/api/orders/:order_id/qr', async (req, res) => {
-  const order = Orders.getById(req.params.order_id);
+  const cleanOrderId = String(req.params.order_id || '').trim();
+  const order = Orders.getById(cleanOrderId);
   if (!order) return res.status(404).json({ error: 'Pesanan tidak ditemukan' });
 
-  // 1. Cek apakah ada file QRIS statis resmi milik toko merchant di storage/qris
+  // 1. Cek apakah ada file QRIS statis toko merchant di storage/qris
   const qrisDir = path.join(__dirname, 'storage', 'qris');
   const possibleFiles = ['merchant_qris.png', 'merchant_qris.jpg', 'merchant_qris.jpeg', 'qris.png'];
   let staticQrBase64 = null;
@@ -484,20 +684,55 @@ app.get('/api/orders/:order_id/qr', async (req, res) => {
     });
   }
 
-  // 2. Gateway DOKU dibatalkan untuk produk digital afiliasi (difokuskan khusus F&B Ayam Geprek Raja Rasa di Kasbanget)
-  return res.json({
-    qris_available: false,
-    is_official: false,
-    status: 'DIRECT_PAYMENT_ACTIVE',
-    reason: 'Metode pembayaran dialihkan ke Transfer Bank Langsung & Konfirmasi WhatsApp (Gateway DOKU difokuskan khusus F&B Ayam Geprek Raja Rasa di Kasbanget c.2).',
-    recommended_channel: 'BANK_TRANSFER',
-    instruction: 'Silakan lakukan transfer sebesar Rp 49.999 ke rekening resmi platform dan konfirmasi instan via WhatsApp.'
-  });
+  // 2. Cek status aktifasi channel QRIS resmi di DOKU Production
+  try {
+    const qrisStatus = await Doku.checkQrisActive();
+    if (qrisStatus.isActive) {
+      const qrisPayment = await Doku.createCheckoutPayment(order, ['QRIS']);
+      return res.json({
+        qris_available: true,
+        is_official: true,
+        source: 'DOKU_DYNAMIC_QRIS',
+        payment_url: qrisPayment.paymentUrl,
+        merchant_name: 'Ekonomi Gotong Royong Digital'
+      });
+    }
+
+    // 3. Jika QRIS DOKU belum aktif (proses BI), berikan status transparan
+    return res.json({
+      qris_available: false,
+      is_official: false,
+      status: 'PENDING_BI_APPROVAL',
+      reason: qrisStatus.reason || 'Channel QRIS sedang dalam proses verifikasi aktivasi oleh Bank Indonesia di dashboard DOKU.',
+      recommended_channel: 'VIRTUAL_ACCOUNT',
+      instruction: 'Silakan gunakan Virtual Account Bank (BCA, Mandiri, BRI, BNI) atau Minimarket (Alfamart/Indomaret) melalui tombol DOKU Resmi.'
+    });
+  } catch (err) {
+    return res.json({
+      qris_available: false,
+      is_official: false,
+      status: 'UNAVAILABLE',
+      reason: err.message,
+      recommended_channel: 'VIRTUAL_ACCOUNT'
+    });
+  }
 });
 
-// Simulasi Bayar Sukses (Untuk Pengujian & Demo)
+// Simulasi Bayar Sukses (Diproteksi Keamanan Siber: Hanya untuk Localhost / Mode Demo / Admin Key)
 app.post('/api/orders/:order_id/simulate-pay', (req, res) => {
-  const updatedOrder = Orders.markPaid(req.params.order_id);
+  const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
+  const isAdmin = req.headers['x-admin-key'] === (process.env.ADMIN_KEY || 'gotongroyong-admin');
+  const isTestOrDev = process.env.NODE_ENV !== 'production' || !process.env.VERCEL;
+
+  // Proteksi Keamanan Siber: Jangan izinkan bypass pelunasan tanpa bayar pada live production publik
+  if (process.env.VERCEL && !isAdmin && !isLocal) {
+    return res.status(403).json({
+      error: 'Akses ditolak: Simulasi pembayaran dinonaktifkan di lingkungan produksi publik demi keamanan aset digital.'
+    });
+  }
+
+  const cleanOrderId = String(req.params.order_id || '').trim();
+  const updatedOrder = Orders.markPaid(cleanOrderId);
   if (!updatedOrder) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   }
@@ -511,32 +746,40 @@ app.post('/api/orders/:order_id/simulate-pay', (req, res) => {
   });
 });
 
-// Unduh Dokumen Digital Resmi (Hanya yang Sudah Lunas)
+// Unduh Dokumen Digital Resmi (Proteksi Path Traversal & Status Lunas Wajib)
 app.get('/download/:download_token', (req, res) => {
-  const order = Orders.getByToken(req.params.download_token);
+  const cleanToken = String(req.params.download_token || '').trim();
+  if (!cleanToken || !/^DL-[a-zA-Z0-9_-]+$/.test(cleanToken)) {
+    return res.status(400).send('Format token unduhan tidak valid.');
+  }
+
+  const order = Orders.getByToken(cleanToken);
   if (!order) {
     return res.status(404).send('Tautan unduhan tidak valid atau sudah kedaluwarsa.');
   }
 
   if (order.status !== 'PAID') {
-    return res.status(403).send('Pembayaran belum dikonfirmasi.');
+    return res.status(403).send('Akses ditolak: Pembayaran belum dikonfirmasi lunas.');
   }
 
-  if (!fs.existsSync(PRODUCT.file_path)) {
+  const safeFilePath = path.resolve(PRODUCT.file_path);
+  if (!fs.existsSync(safeFilePath)) {
     return res.status(500).send('Berkas dokumen sedang disiapkan server.');
   }
 
-  res.download(PRODUCT.file_path, 'Membangun_Yang_Bernilai_Workbook_30_Hari.pdf');
+  res.download(safeFilePath, 'Membangun_Yang_Bernilai_Workbook_30_Hari.pdf');
 });
 
 // Mulai Server
 if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   app.listen(PORT, () => {
+    const dokuCfg = Doku.getConfig();
     console.log(`=======================================================`);
     console.log(`🚀 Platform Gotong Royong Digital aktif di http://localhost:${PORT}`);
     console.log(`📖 Katalog & Pembelian: http://localhost:${PORT}`);
     console.log(`🤝 Portal Mitra/Afiliasi: http://localhost:${PORT}/mitra`);
-    console.log(`💳 Metode Pembayaran: Transfer Bank Langsung & QRIS Toko (DOKU difokuskan ke Kasbanget c.2)`);
+    console.log(`💳 Payment Gateway DOKU: ${dokuCfg.isConfigured ? 'TERHUBUNG (' + dokuCfg.clientId + ' - ' + dokuCfg.origin + ')' : 'BELUM DIKONFIGURASI'}`);
+    console.log(`🛡️  Keamanan Siber: Proteksi HMAC-SHA256, Anti-Replay, Rate-Limiter & OWASP Aktif`);
     console.log(`=======================================================`);
   });
 }

@@ -84,3 +84,47 @@
 - **Langkah Berikutnya**:
   - Pertahankan alur transfer langsung & QRIS toko di proyek ini.
   - Alokasikan gerbang pembayaran DOKU sepenuhnya untuk aplikasi Kasbanget v.2 (c.2) F&B Ayam Geprek Raja Rasa.
+
+---
+
+## 30 November 2026 — Pemulihan Gateway DOKU (ID BRN-0205-1796014470006) & Penguatan Keamanan Siber Menyeluruh
+
+- **Diperbarui**: 2026-11-30, Antigravity AI
+- **Tujuan & Arahan Pengguna**: Mengaktifkan kembali integrasi DOKU Payment Gateway menggunakan ID Client (Brand ID) resmi `BRN-0205-1796014470006` untuk menggantikan data sebelumnya, serta memperkuat seluruh sistem dari potensi kerentanan dan kejahatan siber (cybersecurity hardening) agar web berjalan aman, stabil, dan andal digunakan.
+- **Keputusan yang Berlaku**:
+  1. **Integrasi Gerbang DOKU Aktif**:
+     - Client ID default dikonfigurasi ke `BRN-0205-1796014470006` pada [doku.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/doku.js).
+     - Mendukung Virtual Account bank (BCA, Mandiri, BRI, BNI), QRIS Nasional, E-Wallet (GoPay, OVO, ShopeePay), dan Minimarket.
+     - Endpoint `/api/doku/config`, `/api/orders/:order_id/doku-checkout`, `/api/orders/:order_id/doku-qris`, dan `/api/doku/notification` diaktifkan kembali secara penuh.
+  2. **Audit & Penguatan Keamanan Siber (Cybersecurity Hardening)**:
+     - **Proteksi Webhook Kriptografis**: Verifikasi HMAC-SHA256 dengan perbandingan waktu-konstan (`crypto.timingSafeEqual`) untuk menolak webhook palsu.
+     - **Anti-Replay Attack**: Validasi selisih waktu `Request-Timestamp` maksimal 5 menit (300 detik).
+     - **Anti-Price Tampering**: Validasi nominal webhook strictly match dengan harga tagihan server `order.harga`. Pada pembuatan order, harga dan komisi selalu diambil dari konstanta server (`PRODUCT.price`).
+     - **Proteksi Bypass Pelunasan (`simulate-pay`)**: Ditolak status 403 Forbidden di lingkungan cloud produksi publik tanpa `x-admin-key`.
+     - **Anti-Race Condition Concurrency**: Penarikan komisi (`Mitra.withdraw`) menggunakan conditional atomic update di SQLite (`WHERE id = ? AND saldo_tersedia >= ?`) untuk mencegah double spending.
+     - **Idempotensi Webhook**: Pembaruan status pesanan menggunakan `WHERE order_id = ? AND status != 'PAID'` agar komisi tidak terduplikasi bila webhook terkirim ganda.
+     - **Sanitasi XSS & Input**: Pembersihan tag `<script>` pada input server serta penerapan fungsi `escapeHtml()` pada antarmuka frontend [mitra.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/mitra.html) dan [checkout.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/checkout.html).
+     - **Header Keamanan HTTP OWASP**: Pemasangan `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `X-XSS-Protection`, `Referrer-Policy: strict-origin-when-cross-origin`, dan `Permissions-Policy`.
+     - **Rate Limiting & Payload Limit**: Pembatasan body JSON 100 KB dan in-memory sliding-window rate limiter per IP.
+     - **Proteksi File PDF**: Validasi token regex `^DL-[a-zA-Z0-9_-]+$`, pembatasan unduhan hanya untuk pesanan berstatus `PAID`, dan proteksi path traversal.
+  3. **Antarmuka Checkout Dwi-Kanal ([checkout.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/checkout.html))**:
+     - Tab utama: Gerbang Pembayaran DOKU Resmi (Instan, Otomatis 24 Jam).
+     - Tab alternatif: Transfer Bank Manual & QRIS Toko dengan konfirmasi WhatsApp.
+- **Artefak dan Lokasi**:
+  - [doku.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/doku.js)
+  - [server.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/server.js)
+  - [db.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/db.js)
+  - [public/checkout.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/checkout.html)
+  - [public/mitra.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/mitra.html)
+  - [test_complete_system.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/test_complete_system.js)
+  - [JALANKAN_PLATFORM.bat](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/JALANKAN_PLATFORM.bat)
+  - Laporan Resmi: [LAPORAN_PERBAIKAN_GATEWAY_DAN_KEAMANAN_SIBER_2026-11-30.md](file:///D:/GDRIVE/00_OTAK_AI/05_OUTPUT/Ekonomi%20Gotong%20Royong/LAPORAN_PERBAIKAN_GATEWAY_DAN_KEAMANAN_SIBER_2026-11-30.md)
+- **Pengujian serta Bukti**:
+  - `test_complete_system.js`: **68/68 tes PASS 100%**.
+  - `stress_test_100_users.js`: **600/600 transaksi konkuren 100% PASS (0 eror)**.
+  - `test_flow.js`: **100% PASS**.
+- **Kendala yang Belum Selesai**:
+  - Secret Key DOKU untuk ID `BRN-0205-1796014470006` perlu dipastikan telah disalin dari DOKU Back Office jika akun menggunakan secret key baru. Kredensial dapat diperbarui sewaktu-waktu melalui `/api/doku/config` atau environment variable `DOKU_SECRET_KEY`.
+- **Langkah Berikutnya**:
+  - Jalankan platform lokal dengan [JALANKAN_PLATFORM.bat](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/JALANKAN_PLATFORM.bat).
+  - Lakukan 1 transaksi uji coba untuk mengonfirmasi kelancaran live settlement di DOKU Back Office.

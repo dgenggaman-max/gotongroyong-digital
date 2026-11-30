@@ -436,6 +436,17 @@
     const API_BASE = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'http://localhost:3000';
     let activeMitraRef = localStorage.getItem('gr_active_mitra') || null;
 
+    // Proteksi Keamanan Siber: Sanitasi HTML untuk mencegah serangan Stored XSS
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // Deteksi query param ?ref=xxx saat membuka halaman pendaftaran mitra
     const urlParams = new URLSearchParams(window.location.search);
     const paramRef = urlParams.get('ref');
@@ -527,16 +538,16 @@
             const isDirect = o.category === 'DIRECT';
             const catBadge = isDirect
               ? '<span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full text-[10px]">PENJUALAN LANGSUNG (50%)</span>'
-              : `<span class="bg-teal-100 text-teal-800 font-bold px-2 py-0.5 rounded-full text-[10px]">TIM BINAAN (${o.seller_ref}) (10%)</span>`;
+              : `<span class="bg-teal-100 text-teal-800 font-bold px-2 py-0.5 rounded-full text-[10px]">TIM BINAAN (${escapeHtml(o.seller_ref)}) (10%)</span>`;
 
             const statusBadge = o.status === 'PAID' 
               ? `<span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full text-[10px]">LUNAS (+Rp ${Number(o.komisi).toLocaleString('id-ID')})</span>`
               : '<span class="bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full text-[10px]">MENUNGGU BAYAR</span>';
 
             tr.innerHTML = `
-              <td class="px-4 py-3 font-mono font-bold text-slate-800">${o.order_id}</td>
+              <td class="px-4 py-3 font-mono font-bold text-slate-800">${escapeHtml(o.order_id)}</td>
               <td class="px-4 py-3">${catBadge}</td>
-              <td class="px-4 py-3">${o.pembeli_nama}</td>
+              <td class="px-4 py-3">${escapeHtml(o.pembeli_nama)}</td>
               <td class="px-4 py-3">Rp ${Number(o.harga).toLocaleString('id-ID')}</td>
               <td class="px-4 py-3 font-bold ${isDirect ? 'text-emerald-700' : 'text-teal-700'}">Rp ${Number(o.komisi).toLocaleString('id-ID')}</td>
               <td class="px-4 py-3">${statusBadge}</td>
@@ -559,8 +570,8 @@
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-slate-50 transition';
             tr.innerHTML = `
-              <td class="px-4 py-3 font-bold text-slate-800">${d.nama}</td>
-              <td class="px-4 py-3 font-mono text-xs text-teal-700 font-bold">${d.ref_code}</td>
+              <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(d.nama)}</td>
+              <td class="px-4 py-3 font-mono text-xs text-teal-700 font-bold">${escapeHtml(d.ref_code)}</td>
               <td class="px-4 py-3"><span class="bg-teal-50 text-teal-800 px-2 py-0.5 rounded text-[10px] font-semibold">Aktif Berjualan (10% Pasif)</span></td>
               <td class="px-4 py-3 text-slate-400">${new Date(d.created_at).toLocaleDateString('id-ID')}</td>
             `;

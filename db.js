@@ -159,21 +159,30 @@ const Mitra = {
   },
 
   withdraw: (ref_code, nominal, catatan = '') => {
+    const amount = Number(nominal);
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw new Error('Nominal penarikan dana tidak valid.');
+    }
     const mitra = Mitra.getByRef(ref_code);
     if (!mitra) throw new Error('Mitra tidak ditemukan.');
-    if (mitra.saldo_tersedia < nominal) throw new Error('Saldo tersedia tidak mencukupi untuk penarikan.');
+    if (mitra.saldo_tersedia < amount) throw new Error('Saldo tersedia tidak mencukupi untuk penarikan.');
 
     const now = new Date().toISOString();
-    db.prepare('UPDATE mitra SET saldo_tersedia = saldo_tersedia - ? WHERE id = ?').run(nominal, mitra.id);
+    // Proteksi Keamanan Siber: Atomic conditional update untuk mencegah Race Condition / Double Spending
+    const updateResult = db.prepare('UPDATE mitra SET saldo_tersedia = saldo_tersedia - ? WHERE id = ? AND saldo_tersedia >= ?').run(amount, mitra.id, amount);
+    if (updateResult.changes === 0) {
+      throw new Error('Saldo tidak mencukupi atau transaksi penarikan sedang diproses.');
+    }
+
     const info = db.prepare(`
       INSERT INTO withdrawals (mitra_id, nominal, status, catatan, created_at)
       VALUES (?, ?, 'PENDING', ?, ?)
-    `).run(mitra.id, nominal, catatan, now);
+    `).run(mitra.id, amount, catatan || '', now);
 
     return {
       id: info.lastInsertRowid,
       mitra_id: mitra.id,
-      nominal,
+      nominal: amount,
       status: 'PENDING',
       catatan,
       created_at: now
@@ -245,11 +254,17 @@ const Orders = {
     if (!order || order.status === 'PAID') return order;
 
     const now = new Date().toISOString();
-    db.prepare(`
+    // Idempotensi & Proteksi Duplikasi Komisi: Hanya update jika status belum PAID
+    const updateResult = db.prepare(`
       UPDATE orders 
       SET status = 'PAID', paid_at = ? 
-      WHERE order_id = ?
+      WHERE order_id = ? AND status != 'PAID'
     `).run(now, order_id);
+
+    if (updateResult.changes === 0) {
+      // Sudah diproses oleh thread/request konkuren lain
+      return Orders.getById(order_id);
+    }
 
     // 1. Salurkan komisi ke mitra penjual langsung (Tier 1: 50% = Rp 25.000)
     if (order.ref_code && order.komisi_mitra > 0) {
