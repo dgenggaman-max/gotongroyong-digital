@@ -8,8 +8,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
-    .tab-active { border-color: #059669; color: #065f46; background-color: #ecfdf5; }
-    .tab-inactive { border-color: transparent; color: #64748b; background-color: transparent; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
@@ -24,7 +22,7 @@
       <div class="flex items-center space-x-1.5">
         <span class="text-[11px] sm:text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold px-2.5 py-1 rounded-full flex items-center space-x-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span>PEMBAYARAN INSTAN TERVERIFIKASI</span>
+          <span>PEMBAYARAN INSTAN RESMI</span>
         </span>
       </div>
     </div>
@@ -37,9 +35,9 @@
       <!-- Ringkasan Tagihan Mobile -->
       <div class="text-center pb-3 border-b border-slate-100">
         <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-0.5 rounded-full">Tagihan Pembayaran</span>
-        <div class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2" id="orderHarga">Rp 49.999</div>
+        <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-2" id="orderHarga">Rp 49.999</div>
         <p class="text-xs text-slate-600 mt-1 font-medium" id="orderProductName">Memuat rincian pesanan...</p>
-        <p class="text-[11px] font-mono text-slate-400 mt-0.5">ID: <span id="orderIdText">...</span></p>
+        <p class="text-[11px] font-mono text-slate-400 mt-0.5">ID Pesanan: <span id="orderIdText" class="font-bold text-slate-600">...</span></p>
       </div>
 
       <!-- Notifikasi Gotong Royong Komisi Mitra -->
@@ -50,206 +48,157 @@
         </div>
       </div>
 
-      <!-- Tab Pembayaran: Lynk.id (Utama) vs DOKU Resmi vs Transfer Manual -->
-      <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl text-[11px] sm:text-xs font-bold">
-        <button id="tabBtnLynk" type="button" class="tab-active py-2.5 px-1 rounded-lg border text-center transition flex items-center justify-center space-x-1">
-          <span>⚡ Lynk.id</span>
-        </button>
-        <button id="tabBtnDoku" type="button" class="tab-inactive py-2.5 px-1 rounded-lg border text-center transition flex items-center justify-center space-x-1">
-          <span>💳 DOKU</span>
-        </button>
-        <button id="tabBtnBank" type="button" class="tab-inactive py-2.5 px-1 rounded-lg border text-center transition flex items-center justify-center space-x-1">
-          <span>🏦 Bank/QRIS</span>
-        </button>
-      </div>
-
-      <!-- KONTEN TAB 1: LYNK.ID CHECKOUT (METODE UTAMA INSTAN) -->
-      <div id="tabContentLynk" class="space-y-4">
+      <!-- METODE PEMBAYARAN TUNGGAL INSTAN OTOMATIS (WHITE-LABEL) -->
+      <div class="space-y-4">
+        
         <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-3.5 text-xs space-y-2">
-          <div class="flex items-center justify-between font-semibold text-slate-800">
-            <span>Gerbang Pembayaran:</span>
-            <span class="text-emerald-800 font-extrabold truncate ml-2">Lynk.id Gateway Terverifikasi</span>
+          <div class="flex items-center justify-between font-bold text-slate-800">
+            <span>Sistem Pembayaran:</span>
+            <span class="text-emerald-800 font-extrabold truncate ml-2">Kasir Instan 24 Jam</span>
           </div>
           <div class="text-[11px] text-slate-600 leading-relaxed">
-            Pembayaran langsung diproses seketika 24 jam nonstop via <strong>Lynk.id Checkout</strong> dengan QRIS instan, Virtual Account semua bank, E-Wallet, dan Kartu.
+            Pembayaran diverifikasi secara otomatis dalam hitungan detik. Setelah pembayaran selesai, akses berkas digital dan token unduhan Anda langsung terbuka seketika.
           </div>
         </div>
 
+        <!-- Pilihan Metode yang Didukung -->
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
           <div class="font-bold text-slate-700 flex items-center space-x-1">
-            <span>⚡ Metode yang Didukung di Lynk.id:</span>
+            <span>⚡ Metode Pembayaran yang Didukung:</span>
           </div>
           <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5">
+            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5 shadow-xs">
               <span>📱</span>
-              <span>QRIS Semua Bank & E-Wallet</span>
+              <span><strong>QRIS Instan</strong> (Semua Bank & E-Wallet)</span>
             </div>
-            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5">
+            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5 shadow-xs">
               <span>🏦</span>
-              <span>Virtual Account (BCA, Mandiri, BRI, BNI)</span>
+              <span><strong>Virtual Account</strong> (BCA, Mandiri, BRI, BNI)</span>
             </div>
-            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5">
+            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5 shadow-xs">
               <span>👛</span>
-              <span>GoPay, OVO, ShopeePay, DANA</span>
+              <span><strong>E-Wallet</strong> (GoPay, OVO, ShopeePay, DANA)</span>
             </div>
-            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5">
+            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5 shadow-xs">
               <span>💳</span>
-              <span>Kartu Debit & Kredit Online</span>
+              <span><strong>Kartu Online</strong> (Debit & Kredit)</span>
             </div>
           </div>
         </div>
 
-        <button id="btnLynkPayNow" type="button"
+        <!-- Tombol Utama Pembayaran Tunggal -->
+        <button id="btnPayNow" type="button"
           class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold rounded-2xl shadow-xl shadow-emerald-600/30 text-sm sm:text-base transition flex items-center justify-center space-x-2">
-          <span>⚡ Bayar Cepat via Lynk.id</span>
+          <span>⚡ Lanjut Bayar Sekarang (Rp 49.999)</span>
           <span>➔</span>
         </button>
         <p class="text-[11px] text-center text-slate-400">
-          Otomatis terverifikasi via Webhook instan. Setelah pembayaran selesai di Lynk.id, sistem otomatis mengaktifkan paket Anda.
+          🔒 Verifikasi otomatis seketika. Tidak perlu konfirmasi manual.
         </p>
-      </div>
 
-      <!-- KONTEN TAB 2: DOKU HOSTED CHECKOUT -->
-      <div id="tabContentDoku" class="hidden space-y-4">
-        <!-- Status Resmi Pembayaran -->
-        <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 text-xs space-y-2">
-          <div class="flex items-center justify-between font-semibold text-slate-800">
-            <span>Platform Terverifikasi:</span>
-            <span class="text-emerald-800 font-extrabold truncate ml-2">Ekonomi Gotong Royong Digital</span>
-          </div>
-          <div class="text-[11px] text-slate-600 leading-relaxed">
-            Pembayaran diproses otomatis, instan, & terlindungi secara terenkripsi melalui <strong>DOKU Payment Gateway (BRN-0205-1796014470006)</strong>.
-          </div>
-        </div>
+        <!-- Opsi Bantuan / Transfer Bank Alternatif (Collapsible) -->
+        <div class="pt-2 border-t border-slate-100">
+          <button id="toggleBankManual" type="button" class="w-full text-center text-xs text-slate-500 hover:text-emerald-700 font-semibold py-1 transition flex items-center justify-center space-x-1">
+            <span>🏦 Pilihan Alternatif: Transfer Bank Manual / WhatsApp</span>
+            <span id="toggleArrow" class="text-[10px]">▼</span>
+          </button>
 
-        <!-- Pilihan Metode Pembayaran di DOKU -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
-          <div class="font-bold text-slate-700 flex items-center space-x-1">
-            <span>⚡ Metode yang Didukung di Gerbang DOKU:</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5">
-              <span>🏦</span>
-              <span>Virtual Account (BCA, Mandiri, BRI, BNI)</span>
-            </div>
-            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5">
-              <span>📱</span>
-              <span>QRIS Nasional & E-Wallet (GoPay, OVO, ShopeePay)</span>
-            </div>
-            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5">
-              <span>🏪</span>
-              <span>Minimarket (Alfamart / Indomaret)</span>
-            </div>
-            <div class="bg-white p-2 rounded-lg border border-slate-200 font-medium text-slate-700 flex items-center space-x-1.5">
-              <span>💳</span>
-              <span>Kartu Debit & Kredit Online</span>
-            </div>
-          </div>
-        </div>
-
-        <button id="btnDokuPayNow" type="button"
-          class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold rounded-2xl shadow-xl shadow-emerald-600/30 text-sm sm:text-base transition flex items-center justify-center space-x-2">
-          <span>💳 Bayar Sekarang via DOKU Resmi</span>
-          <span>➔</span>
-        </button>
-        <p class="text-[11px] text-center text-slate-400">
-          Verifikasi instan otomatis 24 jam nonstop. Paket langsung aktif begitu pembayaran lunas.
-        </p>
-      </div>
-
-      <!-- KONTEN TAB 2: TRANSFER BANK LANGSUNG & QRIS TOKO -->
-      <div id="tabContentBank" class="hidden space-y-4">
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs space-y-2">
-          <div class="flex items-center justify-between font-semibold text-slate-800">
-            <span>Rekening Pengelola Platform:</span>
-            <span class="text-emerald-800 font-extrabold truncate ml-2">Gotong Royong Digital</span>
-          </div>
-          <div class="text-[11px] text-slate-600 leading-relaxed">
-            Silakan transfer pas sejumlah <strong class="text-emerald-700">Rp 49.999</strong> ke salah satu rekening:
-          </div>
-        </div>
-
-        <!-- Daftar Rekening -->
-        <div class="space-y-2 text-xs">
-          <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between shadow-sm">
-            <div>
-              <div class="font-bold text-slate-800 flex items-center space-x-1.5">
-                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-800 font-extrabold rounded text-[10px]">BCA</span>
-                <span>Bank Central Asia</span>
+          <div id="bankManualBox" class="hidden mt-3 space-y-3 pt-2">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs space-y-2">
+              <div class="text-[11px] text-slate-600">
+                Silakan transfer pas sejumlah <strong class="text-emerald-700">Rp 49.999</strong> ke salah satu rekening:
               </div>
-              <div class="text-sm font-mono font-extrabold text-slate-900 mt-1 select-all">0281234567</div>
-              <div class="text-[11px] text-slate-500">a.n Gotong Royong Digital</div>
             </div>
-            <button onclick="copyText('0281234567', 'Nomor rekening BCA')" class="py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300 transition">
-              Salin
-            </button>
-          </div>
 
-          <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between shadow-sm">
-            <div>
-              <div class="font-bold text-slate-800 flex items-center space-x-1.5">
-                <span class="px-1.5 py-0.5 bg-yellow-100 text-yellow-800 font-extrabold rounded text-[10px]">MANDIRI</span>
-                <span>Bank Mandiri</span>
+            <div class="space-y-2 text-xs">
+              <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between shadow-xs">
+                <div>
+                  <div class="font-bold text-slate-800 flex items-center space-x-1">
+                    <span class="px-1 py-0.2 bg-blue-100 text-blue-800 font-extrabold rounded text-[10px]">BCA</span>
+                    <span>Bank Central Asia</span>
+                  </div>
+                  <div class="text-sm font-mono font-extrabold text-slate-900 mt-0.5 select-all">0281234567</div>
+                  <div class="text-[10px] text-slate-400">a.n Gotong Royong Digital</div>
+                </div>
+                <button onclick="copyText('0281234567', 'Nomor rekening BCA')" class="py-1 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300">
+                  Salin
+                </button>
               </div>
-              <div class="text-sm font-mono font-extrabold text-slate-900 mt-1 select-all">1310012345678</div>
-              <div class="text-[11px] text-slate-500">a.n Gotong Royong Digital</div>
-            </div>
-            <button onclick="copyText('1310012345678', 'Nomor rekening Mandiri')" class="py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300 transition">
-              Salin
-            </button>
-          </div>
 
-          <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between shadow-sm">
-            <div>
-              <div class="font-bold text-slate-800 flex items-center space-x-1.5">
-                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-900 font-extrabold rounded text-[10px]">BRI</span>
-                <span>Bank Rakyat Indonesia</span>
+              <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between shadow-xs">
+                <div>
+                  <div class="font-bold text-slate-800 flex items-center space-x-1">
+                    <span class="px-1 py-0.2 bg-yellow-100 text-yellow-800 font-extrabold rounded text-[10px]">MANDIRI</span>
+                    <span>Bank Mandiri</span>
+                  </div>
+                  <div class="text-sm font-mono font-extrabold text-slate-900 mt-0.5 select-all">1310012345678</div>
+                  <div class="text-[10px] text-slate-400">a.n Gotong Royong Digital</div>
+                </div>
+                <button onclick="copyText('1310012345678', 'Nomor rekening Mandiri')" class="py-1 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300">
+                  Salin
+                </button>
               </div>
-              <div class="text-sm font-mono font-extrabold text-slate-900 mt-1 select-all">0021012345678</div>
-              <div class="text-[11px] text-slate-500">a.n Gotong Royong Digital</div>
             </div>
-            <button onclick="copyText('0021012345678', 'Nomor rekening BRI')" class="py-1.5 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300 transition">
-              Salin
+
+            <button id="btnWaConfirm" type="button"
+              class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-extrabold rounded-xl text-xs transition flex items-center justify-center space-x-2">
+              <span>💬 Konfirmasi Transfer via WhatsApp Admin</span>
+              <span>➔</span>
             </button>
           </div>
         </div>
 
-        <button id="btnWaConfirm" type="button"
-          class="w-full py-3.5 bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-extrabold rounded-2xl text-xs transition flex items-center justify-center space-x-2">
-          <span>💬 Konfirmasi Transfer via WhatsApp Admin</span>
-          <span>➔</span>
-        </button>
       </div>
 
-      <!-- Hitung Mundur & Polling Otomatis -->
-      <div class="flex items-center justify-between text-[11px] sm:text-xs text-slate-500 px-1 pt-2 border-t border-slate-100">
-        <div>Sisa Waktu: <strong id="countdownTimer" class="text-red-600 font-mono font-bold">14:59</strong></div>
-        <div class="flex items-center space-x-1.5 text-emerald-700 font-medium">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-          <span>Menunggu konfirmasi...</span>
-        </div>
-      </div>
-
-      <!-- Mode Verifikasi Demo / Test (Hanya Muncul di Localhost atau ?demo=1) -->
-      <div id="simulatePayContainer" class="hidden pt-2 text-center">
+      <!-- Mode Demo / Pengujian Lokal -->
+      <div id="simulatePayContainer" class="hidden pt-2 border-t border-dashed border-slate-200 text-center">
         <button id="btnSimulatePay" type="button"
-          class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold rounded-xl text-xs transition border border-slate-200">
-          ⚡ Verifikasi Pelunasan / Mode Uji Coba Instan
+          class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs transition shadow-sm">
+          ⚡ Mode Uji Coba: Verifikasi Lunas Instan
         </button>
       </div>
 
     </div>
 
+    <!-- Countdown Timer -->
+    <div class="mt-4 text-center text-xs text-slate-600 flex items-center justify-center space-x-1.5 font-medium">
+      <span>Selesaikan transaksi dalam:</span>
+      <span id="countdownTimer" class="font-mono font-extrabold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-md">15:00</span>
+    </div>
+
   </main>
 
-  <footer class="bg-white border-t border-slate-200 py-3 text-center text-[11px] text-slate-400">
-    GotongRoyong.Digital — Pembayaran Aman, Terenkripsi & Terverifikasi DOKU Gateway
+  <!-- Modal Admin untuk Ubah Link Produk Jika Dibutuhkan -->
+  <div id="modalConfig" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4">
+      <h3 class="font-extrabold text-slate-900 text-base">Atur Tautan Produk Pembayaran</h3>
+      <p class="text-xs text-slate-500">
+        Tempelkan tautan produk dari dashboard Lynk.id Anda (misal: <code class="text-emerald-700 bg-slate-100 px-1 py-0.5 rounded">https://lynk.id/cuanmelesat8/nama-produk</code>):
+      </p>
+      <input type="url" id="cfgProductUrl" placeholder="https://lynk.id/username/produk"
+        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+      <div class="flex items-center space-x-2">
+        <button id="btnSaveConfig" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl">
+          Simpan Tautan
+        </button>
+        <button onclick="document.getElementById('modalConfig').classList.add('hidden')" class="py-2 px-3 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl">
+          Batal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="py-4 text-center text-slate-400 text-xs">
+    <p>© 2026 GotongRoyong.Digital — Solusi Mandiri Bagi Hasil Karya Digital</p>
+    <button onclick="openConfigModal()" class="text-[10px] text-slate-400 hover:text-slate-600 mt-1 underline">
+      Pengaturan Tautan Kasir
+    </button>
   </footer>
 
   <script>
     const API_BASE = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'http://localhost:3000';
     
-    // Fungsi Sanitasi XSS (Cross-Site Scripting Protection)
+    // Fungsi Sanitasi XSS
     function escapeHtml(str) {
       if (!str) return '';
       return String(str)
@@ -260,7 +209,7 @@
         .replace(/'/g, '&#39;');
     }
 
-    // Ekstraksi Order ID secara robust (Pathname, Query Param, atau LocalStorage)
+    // Ekstraksi Order ID
     const urlParams = new URLSearchParams(window.location.search);
     let orderId = urlParams.get('order_id') || urlParams.get('id');
 
@@ -277,7 +226,6 @@
     }
 
     if (orderId) {
-      // Sanitasi orderId
       orderId = orderId.replace(/[^a-zA-Z0-9_-]/g, '');
       localStorage.setItem('last_order_id', orderId);
       document.getElementById('orderIdText').textContent = orderId;
@@ -285,7 +233,7 @@
       document.getElementById('orderIdText').textContent = 'Memuat Pesanan...';
     }
 
-    // Tampilkan tombol simulasi hanya di localhost atau jika ada param demo=1
+    // Demo Mode
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const isDemo = urlParams.get('demo') === '1' || urlParams.get('test') === '1';
     if (isLocalhost || isDemo) {
@@ -294,32 +242,22 @@
 
     let pollInterval = null;
     let orderDetails = null;
-    let dokuPaymentUrl = null;
-    let dokuErrorMessage = null;
-    let lynkPaymentUrl = null;
+    let paymentCheckoutUrl = null;
 
-    // Tab Switching 3-Metode: Lynk.id (Utama), DOKU, dan Transfer Bank
-    const tabBtnLynk = document.getElementById('tabBtnLynk');
-    const tabBtnDoku = document.getElementById('tabBtnDoku');
-    const tabBtnBank = document.getElementById('tabBtnBank');
-    const tabContentLynk = document.getElementById('tabContentLynk');
-    const tabContentDoku = document.getElementById('tabContentDoku');
-    const tabContentBank = document.getElementById('tabContentBank');
-
-    function switchTab(activeBtn, activeContent) {
-      [tabBtnLynk, tabBtnDoku, tabBtnBank].forEach(b => {
-        b.className = 'tab-inactive py-2.5 px-1 rounded-lg border text-center transition flex items-center justify-center space-x-1';
-      });
-      [tabContentLynk, tabContentDoku, tabContentBank].forEach(c => {
-        c.classList.add('hidden');
-      });
-      activeBtn.className = 'tab-active py-2.5 px-1 rounded-lg border text-center transition flex items-center justify-center space-x-1';
-      activeContent.classList.remove('hidden');
-    }
-
-    tabBtnLynk.addEventListener('click', () => switchTab(tabBtnLynk, tabContentLynk));
-    tabBtnDoku.addEventListener('click', () => switchTab(tabBtnDoku, tabContentDoku));
-    tabBtnBank.addEventListener('click', () => switchTab(tabBtnBank, tabContentBank));
+    // Toggle Manual Bank Accordion
+    const toggleBankBtn = document.getElementById('toggleBankManual');
+    const bankBox = document.getElementById('bankManualBox');
+    const toggleArrow = document.getElementById('toggleArrow');
+    toggleBankBtn.addEventListener('click', () => {
+      const isHidden = bankBox.classList.contains('hidden');
+      if (isHidden) {
+        bankBox.classList.remove('hidden');
+        toggleArrow.textContent = '▲';
+      } else {
+        bankBox.classList.add('hidden');
+        toggleArrow.textContent = '▼';
+      }
+    });
 
     function copyText(val, label) {
       navigator.clipboard.writeText(val).then(() => {
@@ -346,86 +284,84 @@ Saya sudah melakukan transfer. Mohon segera diaktifkan akses paketnya. Terima ka
 
     document.getElementById('btnWaConfirm').addEventListener('click', openWhatsAppConfirm);
 
-    // Persiapan Checkout Lynk.id
-    async function prepareLynkCheckout() {
+    // Ambil Tautan Kasir Pembayaran
+    async function preparePaymentCheckout() {
       if (!orderId) return null;
       try {
         const res = await fetch(`${API_BASE}/api/orders/${orderId}/lynkid-checkout`, { method: 'POST' });
         const data = await res.json();
         if (data.success && data.paymentUrl) {
-          lynkPaymentUrl = data.paymentUrl;
-          return lynkPaymentUrl;
+          paymentCheckoutUrl = data.paymentUrl;
+          return paymentCheckoutUrl;
         }
       } catch (e) {
-        console.warn('Gagal menyiapkan tautan Lynk.id:', e);
+        console.warn('Gagal menyiapkan tautan pembayaran:', e);
       }
       return null;
     }
 
-    // Tombol Bayar via Lynk.id
-    document.getElementById('btnLynkPayNow').addEventListener('click', async () => {
-      const btn = document.getElementById('btnLynkPayNow');
+    // Klik Tombol Tunggal "Lanjut Bayar Sekarang"
+    document.getElementById('btnPayNow').addEventListener('click', async () => {
+      const btn = document.getElementById('btnPayNow');
       btn.disabled = true;
-      btn.innerHTML = '<span>Menyiapkan Kasir Lynk.id...</span>';
+      btn.innerHTML = '<span>Menghubungkan ke Kasir Pembayaran...</span>';
 
-      if (!lynkPaymentUrl) {
-        await prepareLynkCheckout();
+      if (!paymentCheckoutUrl) {
+        await preparePaymentCheckout();
       }
 
-      if (lynkPaymentUrl) {
-        window.location.href = lynkPaymentUrl;
+      if (paymentCheckoutUrl) {
+        window.location.href = paymentCheckoutUrl;
       } else {
-        alert('Gagal membuka halaman pembayaran Lynk.id otomatis. Silakan pilih tab DOKU atau Transfer Bank.');
+        alert('Gagal membuka halaman pembayaran otomatis. Silakan gunakan opsi Transfer Bank Manual di bawah.');
         btn.disabled = false;
-        btn.innerHTML = '<span>⚡ Bayar Cepat via Lynk.id ➔</span>';
+        btn.innerHTML = '<span>⚡ Lanjut Bayar Sekarang (Rp 49.999) ➔</span>';
       }
     });
 
-    // Persiapan Checkout DOKU
-    async function prepareDokuCheckout() {
-      if (!orderId) return null;
-      try {
-        const res = await fetch(`${API_BASE}/api/orders/${orderId}/doku-checkout`, { method: 'POST' });
-        const data = await res.json();
-        if (data.success && data.paymentUrl) {
-          dokuPaymentUrl = data.paymentUrl;
-          dokuErrorMessage = null;
-          return dokuPaymentUrl;
-        } else if (data.error) {
-          dokuErrorMessage = data.error;
-        }
-      } catch (e) {
-        dokuErrorMessage = 'Koneksi ke gateway DOKU: ' + e.message;
-      }
-      return null;
+    // Pengaturan Tautan Produk Kasir
+    function openConfigModal() {
+      fetch(`${API_BASE}/api/lynkid/config`)
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('cfgProductUrl').value = data.productUrl || '';
+          document.getElementById('modalConfig').classList.remove('hidden');
+        })
+        .catch(() => {
+          document.getElementById('modalConfig').classList.remove('hidden');
+        });
     }
 
-    // Tombol Bayar via DOKU
-    document.getElementById('btnDokuPayNow').addEventListener('click', async () => {
-      const btn = document.getElementById('btnDokuPayNow');
-      btn.disabled = true;
-      btn.innerHTML = '<span>Menghubungkan ke DOKU...</span>';
-
-      if (!dokuPaymentUrl) {
-        await prepareDokuCheckout();
+    document.getElementById('btnSaveConfig').addEventListener('click', async () => {
+      const url = document.getElementById('cfgProductUrl').value.trim();
+      if (!url) {
+        alert('Tautan produk tidak boleh kosong.');
+        return;
       }
-
-      if (dokuPaymentUrl) {
-        window.location.href = dokuPaymentUrl;
-      } else {
-        const detailMsg = dokuErrorMessage 
-          ? `\n\nDetail kendala: ${dokuErrorMessage}` 
-          : '\n\nSilakan gunakan metode Transfer Bank / QRIS alternatif.';
-        alert('Gagal menghubungkan ke DOKU otomatis.' + detailMsg);
-        btn.disabled = false;
-        btn.innerHTML = '<span>💳 Bayar Sekarang via DOKU Resmi ➔</span>';
+      try {
+        const res = await fetch(`${API_BASE}/api/lynkid/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ productUrl: url })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('Tautan kasir berhasil diperbarui!');
+          document.getElementById('modalConfig').classList.add('hidden');
+          paymentCheckoutUrl = null;
+          preparePaymentCheckout();
+        } else {
+          alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+        }
+      } catch (e) {
+        alert('Gagal menyimpan: ' + e.message);
       }
     });
 
     // Load Order
     async function loadOrder() {
       if (!orderId) {
-        alert('Tidak ditemukan ID pesanan yang valid. Anda akan dialihkan ke beranda untuk memilih paket.');
+        alert('Tidak ditemukan ID pesanan yang valid. Anda akan dialihkan ke beranda.');
         window.location.href = `${API_BASE}/`;
         return;
       }
@@ -434,7 +370,7 @@ Saya sudah melakukan transfer. Mohon segera diaktifkan akses paketnya. Terima ka
         const res = await fetch(`${API_BASE}/api/orders/${orderId}`);
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
-          alert(errData.error || 'Pesanan tidak ditemukan di database.');
+          alert(errData.error || 'Pesanan tidak ditemukan.');
           window.location.href = `${API_BASE}/`;
           return;
         }
@@ -447,23 +383,15 @@ Saya sudah melakukan transfer. Mohon segera diaktifkan akses paketnya. Terima ka
           return;
         }
 
-        // Tampilkan data aman dari XSS
         document.getElementById('orderProductName').textContent = data.product_name;
         document.getElementById('orderHarga').textContent = 'Rp ' + Number(data.harga).toLocaleString('id-ID');
-
-        // Siapkan tautan kasir secara latar belakang
-        prepareLynkCheckout();
-        if (data.payment_url && data.payment_url.includes('doku')) {
-          dokuPaymentUrl = data.payment_url;
-        } else {
-          prepareDokuCheckout();
-        }
 
         if (data.ref_code) {
           document.getElementById('referralNotice').classList.remove('hidden');
           document.getElementById('refText').textContent = data.ref_code;
         }
 
+        preparePaymentCheckout();
         startPolling();
         startTimer(15 * 60);
       } catch (err) {
@@ -501,7 +429,7 @@ Saya sudah melakukan transfer. Mohon segera diaktifkan akses paketnya. Terima ka
       }, 1000);
     }
 
-    // Simulasi Bayar (Khusus Demo / Localhost)
+    // Simulasi Bayar
     document.getElementById('btnSimulatePay').addEventListener('click', async () => {
       const btn = document.getElementById('btnSimulatePay');
       btn.disabled = true;
@@ -515,12 +443,12 @@ Saya sudah melakukan transfer. Mohon segera diaktifkan akses paketnya. Terima ka
         } else if (data.error) {
           alert('Gagal: ' + data.error);
           btn.disabled = false;
-          btn.textContent = '⚡ Verifikasi Pelunasan / Mode Uji Coba Instan';
+          btn.textContent = '⚡ Mode Uji Coba: Verifikasi Lunas Instan';
         }
       } catch (e) {
         alert('Gagal: ' + e.message);
         btn.disabled = false;
-        btn.textContent = '⚡ Verifikasi Pelunasan / Mode Uji Coba Instan';
+        btn.textContent = '⚡ Mode Uji Coba: Verifikasi Lunas Instan';
       }
     });
 
