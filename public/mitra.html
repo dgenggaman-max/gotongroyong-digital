@@ -112,60 +112,31 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- 1. Pilihan Bank / E-Wallet -->
+            <!-- 1. Metode Pencairan Terkunci Khusus DANA -->
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Nama Bank / E-Wallet <span class="text-rose-500">*</span></label>
-              <select id="regBankNama" required class="w-full px-3 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 bg-white text-sm outline-none transition font-semibold">
-                <option value="" disabled selected>-- Pilih Bank / E-Wallet --</option>
-                <optgroup label="🏦 Bank Nasional">
-                  <option value="BCA">BCA (Bank Central Asia)</option>
-                  <option value="Bank Mandiri">Bank Mandiri</option>
-                  <option value="BRI">BRI (Bank Rakyat Indonesia)</option>
-                  <option value="BNI">BNI (Bank Negara Indonesia)</option>
-                  <option value="BSI">BSI (Bank Syariah Indonesia)</option>
-                  <option value="CIMB Niaga">CIMB Niaga</option>
-                  <option value="Bank Permata">Bank Permata</option>
-                  <option value="Bank Jago">Bank Jago</option>
-                  <option value="SeaBank">SeaBank</option>
-                  <option value="BTN">BTN</option>
-                  <option value="Bank Danamon">Bank Danamon</option>
-                  <option value="Maybank">Maybank Indonesia</option>
-                </optgroup>
-                <optgroup label="📱 E-Wallet">
-                  <option value="DANA">DANA</option>
-                  <option value="GoPay">GoPay</option>
-                  <option value="OVO">OVO</option>
-                  <option value="ShopeePay">ShopeePay</option>
-                  <option value="LinkAja">LinkAja</option>
-                </optgroup>
-                <optgroup label="🌐 Bank Lainnya">
-                  <option value="LAINNYA">Bank Lainnya / Bank Pembangunan Daerah</option>
-                </optgroup>
-              </select>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Metode Pencairan (WD) <span class="text-rose-500">*</span></label>
+              <input type="hidden" id="regBankNama" value="DANA">
+              <div class="w-full px-3 py-3 rounded-xl border border-sky-200 bg-sky-50 text-sky-900 text-sm font-extrabold flex items-center justify-between">
+                <span>📱 Akun DANA (E-Wallet)</span>
+                <span class="text-[10px] bg-sky-600 text-white px-2 py-0.5 rounded-full">Wajib DANA</span>
+              </div>
             </div>
 
-            <!-- Input Bank Khusus jika pilih "LAINNYA" (default hidden) -->
-            <div id="colBankLainnya" class="hidden">
-              <label class="block text-xs font-bold text-slate-700 mb-1">Tuliskan Nama Bank <span class="text-rose-500">*</span></label>
-              <input type="text" id="regBankLainnya" placeholder="Contoh: Bank BJB, Bank Kalbar, dll"
-                class="w-full px-3 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition">
-            </div>
-
-            <!-- 2. Nomor Rekening / Nomor E-Wallet -->
+            <!-- 2. Nomor HP Akun DANA -->
             <div id="colBankNomor">
-              <label class="block text-xs font-bold text-slate-700 mb-1" id="labelBankNomor">Nomor Rekening / No. HP <span class="text-rose-500">*</span></label>
-              <input type="text" id="regBankNomor" required placeholder="Contoh: 1234567890 atau 0812xxxx"
+              <label class="block text-xs font-bold text-slate-700 mb-1" id="labelBankNomor">Nomor HP Akun DANA <span class="text-rose-500">*</span></label>
+              <input type="text" id="regBankNomor" required placeholder="Contoh: 081234567890"
                 inputmode="numeric"
                 class="w-full px-3 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 font-mono text-sm outline-none transition">
             </div>
           </div>
 
-          <!-- 3. Nama Pemilik Rekening -->
+          <!-- 3. Nama Pemilik Akun DANA -->
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pemilik Rekening (Atas Nama / Sesuai Buku/Akun) <span class="text-rose-500">*</span></label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pemilik Akun DANA (Sesuai Aplikasi DANA) <span class="text-rose-500">*</span></label>
             <input type="text" id="regBankPemilik" required placeholder="Contoh: AHMAD FAUZI"
               class="w-full px-3 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition uppercase">
-            <p class="text-[11px] text-slate-400 mt-1">Pastikan nama sama persis dengan yang terdaftar di bank/e-wallet Anda agar verifikasi pencairan komisi otomatis disetujui.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Seluruh pencairan komisi (WD) hanya dikirim melalui <strong>Akun DANA</strong>. Pastikan nomor HP & nama sesuai dengan akun DANA Anda.</p>
           </div>
         </div>
 
@@ -320,8 +291,8 @@
         <div class="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40 shadow-sm">
           <div class="text-xs text-emerald-800 font-bold uppercase">Saldo Siap Tarik</div>
           <div class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1" id="dashSaldo">Rp 0</div>
-          <button id="btnWithdraw" class="mt-2 w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">
-            Tarik ke Rekening
+          <button id="btnWithdraw" class="mt-2 w-full py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold transition">
+            Tarik ke Akun DANA
           </button>
         </div>
       </div>
@@ -438,6 +409,35 @@
 
         <div id="emptyDownlineNotice" class="py-6 text-center text-slate-400 text-xs">
           Belum ada rekan yang mendaftar melalui link ajakan Anda. Bagikan tautan kemitraan Anda sekarang!
+        </div>
+      </div>
+
+      <!-- Riwayat Pengajuan WD (Khusus DANA) -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <h3 class="text-lg font-bold text-slate-900 mb-2 flex items-center justify-between">
+          <span>Riwayat Penarikan Komisi (WD DANA)</span>
+          <span class="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200">Khusus DANA</span>
+        </h3>
+        <p class="text-xs text-slate-500 mb-4">Pantau status pengajuan pencairan komisi Anda ke akun DANA terdaftar.</p>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-100 text-slate-700 text-xs uppercase font-bold">
+              <tr>
+                <th class="px-4 py-3 rounded-l-xl">ID WD</th>
+                <th class="px-4 py-3">Nominal</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Catatan Admin</th>
+                <th class="px-4 py-3 rounded-r-xl">Waktu Pengajuan</th>
+              </tr>
+            </thead>
+            <tbody id="dashWdBody" class="divide-y divide-slate-100 text-slate-600 text-xs">
+            </tbody>
+          </table>
+        </div>
+
+        <div id="emptyWdNotice" class="py-6 text-center text-slate-400 text-xs">
+          Belum ada pengajuan penarikan komisi.
         </div>
       </div>
 
@@ -616,6 +616,34 @@
           document.getElementById('emptyDownlineNotice').classList.remove('hidden');
         }
 
+        // Render Riwayat Pengajuan WD (DANA)
+        const wdBody = document.getElementById('dashWdBody');
+        const emptyWdNotice = document.getElementById('emptyWdNotice');
+        const wdList = data.withdrawals || [];
+        if (wdList.length === 0) {
+          wdBody.innerHTML = '';
+          emptyWdNotice.classList.remove('hidden');
+        } else {
+          emptyWdNotice.classList.add('hidden');
+          wdBody.innerHTML = wdList.map(w => {
+            let statusBadge = '<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-md font-bold">MENUNGGU</span>';
+            if (w.status === 'PAID') {
+              statusBadge = '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md font-bold">DITRANSFER</span>';
+            } else if (w.status === 'REJECTED') {
+              statusBadge = '<span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded-md font-bold">DITOLAK</span>';
+            }
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-mono font-bold text-slate-700">#WD-${Number(w.id)}</td>
+                <td class="px-4 py-3 font-bold text-slate-900">Rp ${Number(w.nominal).toLocaleString('id-ID')}</td>
+                <td class="px-4 py-3">${statusBadge}</td>
+                <td class="px-4 py-3 text-slate-500">${escapeHtml(w.admin_note || w.catatan || '-')}</td>
+                <td class="px-4 py-3 text-slate-400">${new Date(w.created_at).toLocaleString('id-ID')}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
         document.getElementById('sectionRegister').classList.add('hidden');
         document.getElementById('sectionDashboard').classList.remove('hidden');
       } catch (err) {
@@ -628,61 +656,28 @@
       document.getElementById('sectionDashboard').classList.add('hidden');
     }
 
-    // Interaktivitas Dropdown Bank / E-Wallet Terstruktur
-    const selBank = document.getElementById('regBankNama');
-    const colBankLainnya = document.getElementById('colBankLainnya');
-    const inputBankLainnya = document.getElementById('regBankLainnya');
-    const labelBankNomor = document.getElementById('labelBankNomor');
+    // Submit Pendaftaran Mitra Khusus Akun DANA
     const inputBankNomor = document.getElementById('regBankNomor');
-
-    if (selBank) {
-      selBank.addEventListener('change', () => {
-        const val = selBank.value;
-        if (val === 'LAINNYA') {
-          colBankLainnya.classList.remove('hidden');
-          inputBankLainnya.required = true;
-          inputBankLainnya.focus();
-        } else {
-          colBankLainnya.classList.add('hidden');
-          inputBankLainnya.required = false;
-        }
-
-        const ewallets = ['DANA', 'GoPay', 'OVO', 'ShopeePay', 'LinkAja'];
-        if (ewallets.includes(val)) {
-          labelBankNomor.innerHTML = `Nomor HP Akun ${val} <span class="text-rose-500">*</span>`;
-          inputBankNomor.placeholder = 'Contoh: 081234567890 (Nomor akun aktif)';
-        } else {
-          labelBankNomor.innerHTML = 'Nomor Rekening Bank <span class="text-rose-500">*</span>';
-          inputBankNomor.placeholder = 'Contoh: 1234567890 (Sesuai buku tabungan)';
-        }
-      });
-    }
-
-    // Submit Pendaftaran Mitra Terstruktur
     document.getElementById('formDaftar').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btnDaftar');
       btn.disabled = true;
       btn.textContent = 'Mendaftarkan Akun...';
 
-      let bankNama = selBank ? selBank.value : '';
-      if (bankNama === 'LAINNYA') {
-        const customBank = inputBankLainnya.value.trim();
-        if (!customBank) {
-          alert('Mohon tuliskan nama bank Anda.');
-          inputBankLainnya.focus();
-          btn.disabled = false;
-          btn.textContent = 'Buat Akun & Dapatkan Link Referral Saya';
-          return;
-        }
-        bankNama = customBank;
-      }
-
+      const bankNama = 'DANA';
       const bankNomor = inputBankNomor.value.trim().replace(/[^0-9]/g, '');
       const bankPemilik = document.getElementById('regBankPemilik').value.trim().toUpperCase();
 
-      if (!bankNama || !bankNomor || !bankPemilik) {
-        alert('Mohon lengkapi seluruh isian data rekening (Pilihan Bank/E-Wallet, Nomor Rekening, dan Nama Pemilik).');
+      if (!bankNomor || !bankPemilik) {
+        alert('Mohon lengkapi Nomor HP Akun DANA dan Nama Pemilik Akun DANA.');
+        btn.disabled = false;
+        btn.textContent = 'Buat Akun & Dapatkan Link Referral Saya';
+        return;
+      }
+
+      if (bankNomor.length < 9 || bankNomor.length > 15 || !/^(08|628)/.test(bankNomor)) {
+        alert('Nomor Akun DANA tidak valid. Gunakan nomor HP aktif diawali 08 atau 628.');
+        inputBankNomor.focus();
         btn.disabled = false;
         btn.textContent = 'Buat Akun & Dapatkan Link Referral Saya';
         return;
@@ -786,7 +781,7 @@
       if (!activeRef) return;
 
       const bankInfo = `${document.getElementById('dashBankNama').textContent} - ${document.getElementById('dashBankNomor').textContent} a.n ${document.getElementById('dashBankPemilik').textContent}`;
-      const nominalStr = prompt(`Pencairan dana komisi akan ditransfer ke rekening tujuan:\n${bankInfo}\n\nMasukkan nominal yang ingin ditarik (Saldo Anda: ${document.getElementById('dashSaldo').textContent}):`, '25000');
+      const nominalStr = prompt(`Pencairan dana komisi HANYA dikirim ke Akun DANA terdaftar:\n${bankInfo}\n\nMasukkan nominal yang ingin ditarik (Saldo Anda: ${document.getElementById('dashSaldo').textContent}):`, '25000');
       if (!nominalStr) return;
       const nominal = parseInt(nominalStr, 10);
       if (isNaN(nominal) || nominal <= 0) {

@@ -2,7 +2,7 @@ const express = require('express');
 const path = require('node:path');
 const fs = require('node:fs');
 const QRCode = require('qrcode');
-const { db, Mitra, Orders } = require('./db');
+const { db, Mitra, Orders, Withdrawals } = require('./db');
 const { Doku } = require('./doku');
 const { LynkId } = require('./lynkid');
 
@@ -144,6 +144,10 @@ app.get('/', (req, res) => {
 
 app.get('/mitra', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'mitra.html'));
+});
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
 app.get('/checkout/:order_id', (req, res) => {
@@ -507,15 +511,27 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
   // Sanitasi & Validasi Input
   const cleanNama = String(nama || '').trim().replace(/<[^>]*>/g, '').substring(0, 100);
   const cleanWa = String(whatsapp || '').replace(/\D/g, '').substring(0, 20);
-  const cleanBankNama = String(bank_nama || '').trim().replace(/<[^>]*>/g, '').substring(0, 50) || null;
-  const cleanBankNomor = String(bank_nomor || '').trim().replace(/[^a-zA-Z0-9-]/g, '').substring(0, 50) || null;
-  const cleanBankPemilik = String(bank_pemilik || '').trim().replace(/<[^>]*>/g, '').toUpperCase().substring(0, 100) || null;
+  const cleanBankNamaRaw = String(bank_nama || '').trim().replace(/<[^>]*>/g, '').substring(0, 50);
+  const cleanBankNomor = String(bank_nomor || '').trim().replace(/[^0-9]/g, '').substring(0, 20);
+  const cleanBankPemilik = String(bank_pemilik || '').trim().replace(/<[^>]*>/g, '').toUpperCase().substring(0, 100);
   const cleanCustomRef = custom_ref ? String(custom_ref).trim().replace(/[^a-zA-Z0-9]/g, '').toLowerCase().substring(0, 20) : null;
 
-  let finalRekening = (rekening_bank || '').trim().replace(/<[^>]*>/g, '').substring(0, 150);
-  if (cleanBankNama && cleanBankNomor && cleanBankPemilik) {
-    finalRekening = `${cleanBankNama} - ${cleanBankNomor} a.n ${cleanBankPemilik}`;
+  // Pastikan seluruh mitra mendaftar dengan Akun DANA untuk pencairan WD
+  const rawRekening = String(rekening_bank || '').trim().replace(/<[^>]*>/g, '').substring(0, 150);
+  if (cleanBankNamaRaw && cleanBankNamaRaw.toUpperCase() !== 'DANA') {
+    return res.status(400).json({ error: 'Pencairan komisi (WD) hanya mendukung akun DANA. Pilih DANA sebagai tujuan pencairan.' });
   }
+  if (!cleanBankNamaRaw && rawRekening && !rawRekening.toUpperCase().startsWith('DANA')) {
+    return res.status(400).json({ error: 'Pencairan komisi (WD) hanya mendukung akun DANA.' });
+  }
+
+  let danaNomor = cleanBankNomor;
+  if (!danaNomor && rawRekening) {
+    const digitsMatch = rawRekening.match(/\d{9,15}/);
+    if (digitsMatch) danaNomor = digitsMatch[0];
+  }
+  const danaPemilik = cleanBankPemilik || cleanNama.toUpperCase();
+  const cleanBankNama = 'DANA';
 
   if (!cleanNama || cleanNama.length < 2) {
     return res.status(400).json({ error: 'Nama mitra wajib diisi minimal 2 karakter.' });
@@ -523,9 +539,11 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
   if (cleanWa.length < 9 || cleanWa.length > 16) {
     return res.status(400).json({ error: 'Nomor WhatsApp tidak valid (9-16 digit angka).' });
   }
-  if (!finalRekening) {
-    return res.status(400).json({ error: 'Data Rekening (Bank, No Rekening, Atas Nama) wajib diisi lengkap.' });
+  if (!danaNomor || danaNomor.length < 9 || danaNomor.length > 15 || !/^(08|628)/.test(danaNomor)) {
+    return res.status(400).json({ error: 'Nomor akun DANA tidak valid. Gunakan nomor HP DANA aktif (diawali 08 atau 628, 9-15 digit).' });
   }
+
+  const finalRekening = `DANA - ${danaNomor} a.n ${danaPemilik}`;
 
   // Deteksi upline dari form body, query/currentRef, atau cookie
   const cookies = parseCookies(req);
@@ -539,7 +557,7 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
       finalRekening,
       cleanCustomRef,
       targetUpline,
-      { bank_nama: cleanBankNama, bank_nomor: cleanBankNomor, bank_pemilik: cleanBankPemilik }
+      { bank_nama: cleanBankNama, bank_nomor: danaNomor, bank_pemilik: danaPemilik }
     );
     res.json({
       success: true,
@@ -566,6 +584,7 @@ app.get('/api/mitra/:ref_code', (req, res) => {
   const paidUplineOrders = uplineOrders.filter(o => o.status === 'PAID');
 
   const downlines = Mitra.getDownlines ? Mitra.getDownlines(cleanRef) : [];
+  const withdrawals = Withdrawals.getByMitraId ? Withdrawals.getByMitraId(mitra.id) : [];
 
   let uplineInfo = null;
   if (mitra.upline_ref) {
@@ -623,8 +642,75 @@ app.get('/api/mitra/:ref_code', (req, res) => {
       komisi: o.komisi_upline,
       status: o.status,
       created_at: o.created_at
-    }))
+    })),
+    withdrawals
   });
+});
+
+// ================= API USER ADMIN (PEMANTAUAN & PROSES WD DANA) =================
+
+const requireAdminAuth = (req, res, next) => {
+  const expectedKey = process.env.ADMIN_KEY || 'gotongroyong-admin';
+  const providedKey = String(req.headers['x-admin-key'] || (req.body && req.body.adminKey) || '').trim();
+  if (!providedKey || providedKey !== expectedKey) {
+    return res.status(403).json({ error: 'Akses ditolak: kunci admin tidak valid.' });
+  }
+  next();
+};
+
+// Login Admin
+app.post('/api/admin/login', rateLimit(20, 60000), requireAdminAuth, (req, res) => {
+  res.json({ success: true, message: 'Login admin berhasil.' });
+});
+
+// Pantau Daftar Request WD Mitra
+app.get('/api/admin/withdrawals', requireAdminAuth, (req, res) => {
+  const statusFilter = req.query.status || null;
+  const allWithdrawals = Withdrawals.getAll(null);
+  const filtered = statusFilter ? Withdrawals.getAll(statusFilter) : allWithdrawals;
+
+  const summary = allWithdrawals.reduce((acc, w) => {
+    if (w.status === 'PENDING') {
+      acc.pendingCount += 1;
+      acc.pendingTotal += Number(w.nominal || 0);
+    } else if (w.status === 'PAID') {
+      acc.paidCount += 1;
+      acc.paidTotal += Number(w.nominal || 0);
+    } else if (w.status === 'REJECTED') {
+      acc.rejectedCount += 1;
+    }
+    return acc;
+  }, { pendingCount: 0, pendingTotal: 0, paidCount: 0, paidTotal: 0, rejectedCount: 0, totalCount: allWithdrawals.length });
+
+  res.json({
+    success: true,
+    summary,
+    withdrawals: filtered
+  });
+});
+
+// Proses Status WD (PAID = Sudah Ditransfer ke DANA, REJECTED = Tolak & Kembalikan Saldo)
+app.post('/api/admin/withdrawals/:id/status', requireAdminAuth, (req, res) => {
+  const wdId = Number(req.params.id);
+  if (!Number.isSafeInteger(wdId) || wdId <= 0) {
+    return res.status(400).json({ error: 'ID pengajuan WD tidak valid.' });
+  }
+
+  const { status, admin_note } = req.body || {};
+  const cleanNote = String(admin_note || '').trim().replace(/<[^>]*>/g, '').substring(0, 200);
+
+  try {
+    const updated = Withdrawals.updateStatus(wdId, status, cleanNote);
+    res.json({
+      success: true,
+      message: updated.status === 'PAID'
+        ? `WD #${wdId} ditandai sudah ditransfer ke DANA.`
+        : `WD #${wdId} ditolak dan saldo telah dikembalikan ke mitra.`,
+      withdrawal: updated
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 // Pengajuan Penarikan Saldo Komisi Mitra (Proteksi Keamanan Siber & Concurrency Safe)

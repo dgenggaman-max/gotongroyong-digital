@@ -13,7 +13,7 @@ if (!fs.existsSync(EXTERNAL_CONFIG_DIR)) {
   } catch (e) {}
 }
 
-const DEFAULT_PRODUCT_URL = process.env.LYNKID_PRODUCT_URL || 'https://lynk.id/gotongroyong/membangun-yang-bernilai';
+const DEFAULT_PRODUCT_URL = process.env.LYNKID_PRODUCT_URL || 'https://lynk.id/cuanmelesat8/ndq875d8klyn';
 const DEFAULT_SECRET_KEY = process.env.LYNKID_SECRET_KEY || '';
 
 const LynkId = {

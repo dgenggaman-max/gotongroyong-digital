@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin — Pemantauan WD DANA | Gotong Royong Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-2.5">
+        <a href="/" class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm">GR</a>
+        <div>
+          <div class="font-extrabold text-sm sm:text-base tracking-tight">Panel Admin WD <span class="text-sky-400">DANA</span></div>
+          <div class="text-[11px] text-slate-400">Pemantauan & Pencairan Komisi Mitra</div>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <a href="/mitra" class="text-xs text-slate-300 hover:text-white px-3 py-1.5 rounded-lg border border-slate-700">Portal Mitra</a>
+        <button id="btnLogout" class="hidden text-xs bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1.5 rounded-lg">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8 flex-1 w-full">
+
+    <!-- Login Admin -->
+    <section id="loginSection" class="max-w-md mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-lg space-y-5 mt-6">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-xl mx-auto mb-3">🔐</div>
+        <h1 class="text-xl font-extrabold text-slate-900">Masuk User Admin</h1>
+        <p class="text-xs text-slate-500">Masukkan Kunci Admin (<code>ADMIN_KEY</code>) untuk memantau dan memproses pengajuan WD DANA mitra.</p>
+      </div>
+
+      <form id="formLogin" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kunci Admin</label>
+          <input type="password" id="inputAdminKey" required placeholder="Masukkan kunci admin..."
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none">
+        </div>
+        <button type="submit" id="btnLogin" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-sm shadow-lg shadow-emerald-600/20 transition">
+          Masuk ke Panel Admin
+        </button>
+        <p id="loginError" class="hidden text-xs text-rose-600 font-semibold text-center"></p>
+      </form>
+    </section>
+
+    <!-- Dashboard Admin -->
+    <section id="adminSection" class="hidden space-y-6">
+
+      <!-- Ringkasan Statistik WD -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm">
+          <div class="text-xs font-bold text-amber-700 uppercase">Menunggu Transfer (Pending)</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1" id="statPendingTotal">Rp 0</div>
+          <div class="text-xs text-slate-500 mt-1"><span id="statPendingCount" class="font-bold text-amber-700">0</span> pengajuan menunggu</div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm">
+          <div class="text-xs font-bold text-emerald-700 uppercase">Sudah Ditransfer (Paid)</div>
+          <div class="text-2xl font-extrabold text-emerald-700 mt-1" id="statPaidTotal">Rp 0</div>
+          <div class="text-xs text-slate-500 mt-1"><span id="statPaidCount" class="font-bold text-emerald-700">0</span> pencairan selesai</div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-500 uppercase">Aturan Pencairan</div>
+            <div class="text-sm font-extrabold text-sky-700 mt-1">📱 Khusus Akun DANA</div>
+          </div>
+          <div class="text-xs text-slate-500 mt-2">Ditolak: <span id="statRejectedCount" class="font-bold text-rose-600">0</span> pengajuan</div>
+        </div>
+      </div>
+
+      <!-- Filter & Refresh -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Daftar Pengajuan WD Mitra</h2>
+            <p class="text-xs text-slate-500">Transfer ke nomor DANA tertera, lalu klik <strong>Tandai Sudah Transfer</strong> agar status di dashboard mitra ikut berubah.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filterStatus" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+              <option value="">Semua Status</option>
+              <option value="PENDING" selected>Menunggu Transfer (PENDING)</option>
+              <option value="PAID">Sudah Ditransfer (PAID)</option>
+              <option value="REJECTED">Ditolak (REJECTED)</option>
+            </select>
+            <button id="btnRefresh" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition">
+              ↻ Muat Ulang
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 uppercase font-bold">
+              <tr>
+                <th class="px-3 py-3 rounded-l-xl">ID & Waktu</th>
+                <th class="px-3 py-3">Mitra</th>
+                <th class="px-3 py-3">Akun DANA Tujuan</th>
+                <th class="px-3 py-3">Nominal</th>
+                <th class="px-3 py-3">Status</th>
+                <th class="px-3 py-3 rounded-r-xl text-right">Aksi Admin</th>
+              </tr>
+            </thead>
+            <tbody id="wdTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="hidden py-10 text-center text-slate-400 text-xs">
+          Tidak ada pengajuan WD pada filter ini.
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    const API_BASE = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'http://localhost:3000';
+    const STORAGE_KEY = 'gr_admin_key';
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getAdminKey() {
+      return sessionStorage.getItem(STORAGE_KEY) || '';
+    }
+
+    function copyText(text, label) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert(`${label} (${text}) berhasil disalin!`);
+      }).catch(() => {
+        prompt('Salin manual:', text);
+      });
+    }
+
+    async function loadWithdrawals() {
+      const key = getAdminKey();
+      if (!key) return;
+
+      const status = document.getElementById('filterStatus').value;
+      const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/withdrawals${qs}`, {
+          headers: { 'x-admin-key': key }
+        });
+        if (res.status === 403) {
+          sessionStorage.removeItem(STORAGE_KEY);
+          showLogin('Sesi admin berakhir atau kunci salah.');
+          return;
+        }
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Gagal memuat data.');
+
+        document.getElementById('statPendingTotal').textContent = 'Rp ' + Number(data.summary.pendingTotal || 0).toLocaleString('id-ID');
+        document.getElementById('statPendingCount').textContent = data.summary.pendingCount || 0;
+        document.getElementById('statPaidTotal').textContent = 'Rp ' + Number(data.summary.paidTotal || 0).toLocaleString('id-ID');
+        document.getElementById('statPaidCount').textContent = data.summary.paidCount || 0;
+        document.getElementById('statRejectedCount').textContent = data.summary.rejectedCount || 0;
+
+        const tbody = document.getElementById('wdTableBody');
+        const emptyState = document.getElementById('emptyState');
+
+        if (!data.withdrawals || data.withdrawals.length === 0) {
+          tbody.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        tbody.innerHTML = data.withdrawals.map(w => {
+          const danaNomor = w.bank_nomor || '-';
+          const danaPemilik = w.bank_pemilik || w.mitra_nama;
+          const waNum = String(w.mitra_whatsapp || '').replace(/^0/, '62').replace(/\D/g, '');
+
+          let badge = '<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-md font-bold">PENDING</span>';
+          if (w.status === 'PAID') {
+            badge = '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md font-bold">PAID</span>';
+          } else if (w.status === 'REJECTED') {
+            badge = '<span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded-md font-bold">REJECTED</span>';
+          }
+
+          const actions = w.status === 'PENDING'
+            ? `
+              <div class="flex flex-wrap justify-end gap-1.5">
+                <button onclick="processWd(${Number(w.id)}, 'PAID')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg">✓ Sudah Transfer</button>
+                <button onclick="processWd(${Number(w.id)}, 'REJECTED')" class="px-2.5 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold rounded-lg">✕ Tolak</button>
+              </div>
+            `
+            : `<span class="text-[11px] text-slate-400">${w.processed_at ? new Date(w.processed_at).toLocaleString('id-ID') : '-'}</span>`;
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-3 align-top">
+                <div class="font-mono font-bold text-slate-900">#WD-${Number(w.id)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${new Date(w.created_at).toLocaleString('id-ID')}</div>
+              </td>
+              <td class="px-3 py-3 align-top">
+                <div class="font-bold text-slate-900">${escapeHtml(w.mitra_nama)}</div>
+                <div class="text-[11px] text-slate-500">Ref: <span class="font-mono font-semibold">${escapeHtml(w.ref_code)}</span></div>
+                ${waNum ? `<a href="https://wa.me/${escapeHtml(waNum)}" target="_blank" class="inline-block text-[11px] text-emerald-700 hover:underline mt-0.5">💬 Chat WA</a>` : ''}
+              </td>
+              <td class="px-3 py-3 align-top">
+                <div class="inline-flex items-center space-x-1.5 bg-sky-50 border border-sky-200 px-2 py-1 rounded-lg">
+                  <span class="font-extrabold text-sky-800">DANA</span>
+                  <span class="font-mono font-bold text-slate-900">${escapeHtml(danaNomor)}</span>
+                  <button onclick="copyText('${escapeHtml(danaNomor)}', 'Nomor DANA')" class="text-[10px] bg-white px-1.5 py-0.5 rounded border border-sky-300 text-sky-700 font-bold">Salin</button>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-1">a.n <strong>${escapeHtml(danaPemilik)}</strong></div>
+              </td>
+              <td class="px-3 py-3 align-top font-extrabold text-slate-900 text-sm">
+                Rp ${Number(w.nominal).toLocaleString('id-ID')}
+              </td>
+              <td class="px-3 py-3 align-top">
+                ${badge}
+                ${w.admin_note ? `<div class="text-[11px] text-slate-500 mt-1">${escapeHtml(w.admin_note)}</div>` : ''}
+              </td>
+              <td class="px-3 py-3 align-top text-right">
+                ${actions}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    async function processWd(id, status) {
+      const label = status === 'PAID'
+        ? `Tandai #WD-${id} sudah ditransfer ke akun DANA mitra?`
+        : `Tolak #WD-${id} dan kembalikan saldo ke akun mitra?`;
+      if (!confirm(label)) return;
+
+      const defaultNote = status === 'PAID' ? 'Transfer DANA berhasil' : 'Ditolak oleh admin, saldo dikembalikan';
+      const note = prompt('Catatan admin (opsional):', defaultNote);
+      if (note === null) return;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/withdrawals/${id}/status`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': getAdminKey()
+          },
+          body: JSON.stringify({ status, admin_note: note })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(data.message);
+          loadWithdrawals();
+        } else {
+          alert('Gagal: ' + (data.error || 'Terjadi kesalahan.'));
+        }
+      } catch (err) {
+        alert('Gagal menghubungi server: ' + err.message);
+      }
+    }
+
+    function showLogin(errMsg = '') {
+      document.getElementById('loginSection').classList.remove('hidden');
+      document.getElementById('adminSection').classList.add('hidden');
+      document.getElementById('btnLogout').classList.add('hidden');
+      const errEl = document.getElementById('loginError');
+      if (errMsg) {
+        errEl.textContent = errMsg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+    }
+
+    function showAdmin() {
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('adminSection').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.remove('hidden');
+      loadWithdrawals();
+    }
+
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const key = document.getElementById('inputAdminKey').value.trim();
+      if (!key) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+          body: JSON.stringify({ adminKey: key })
+        });
+        if (res.ok) {
+          sessionStorage.setItem(STORAGE_KEY, key);
+          showAdmin();
+        } else {
+          showLogin('Kunci Admin salah. Silakan periksa kembali.');
+        }
+      } catch (err) {
+        showLogin('Gagal menghubungi server: ' + err.message);
+      }
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      sessionStorage.removeItem(STORAGE_KEY);
+      document.getElementById('inputAdminKey').value = '';
+      showLogin();
+    });
+
+    document.getElementById('filterStatus').addEventListener('change', loadWithdrawals);
+    document.getElementById('btnRefresh').addEventListener('click', loadWithdrawals);
+
+    if (getAdminKey()) {
+      showAdmin();
+    }
+  </script>
+</body>
+</html>

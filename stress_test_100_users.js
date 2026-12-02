@@ -141,8 +141,8 @@ async function runBenchmark() {
           body: JSON.stringify({
             nama: `Mitra Konkuren ${idx + 1}`,
             whatsapp: `0812999${String(idx).padStart(5, '0')}`,
-            bank_nama: (idx % 2 === 0) ? 'BCA' : 'DANA',
-            bank_nomor: `998877${idx}`,
+            bank_nama: 'DANA',
+            bank_nomor: `08129988${String(idx).padStart(4, '0')}`,
             bank_pemilik: `PEMILIK ${idx + 1}`,
             upline_ref: refCodeTarget
           })

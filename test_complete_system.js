@@ -112,8 +112,8 @@ async function runTestSuite() {
     const mitraBaru = {
       nama: `Mitra Uji ${randomSuffix}`,
       whatsapp: `08129999${randomSuffix}`,
-      bank_nama: 'BCA',
-      bank_nomor: '888123456',
+      bank_nama: 'DANA',
+      bank_nomor: '081288812345',
       bank_pemilik: `MITRA UJI ${randomSuffix}`,
       custom_ref: `mitrauji${randomSuffix}`
     };
@@ -323,7 +323,7 @@ async function runTestSuite() {
       body: JSON.stringify({
         nama: `Mitra Lynk ${randomSuffix}`,
         whatsapp: `08127777${randomSuffix}`,
-        rekening_bank: `BCA 77778888 a.n Lynk ${randomSuffix}`,
+        rekening_bank: `DANA - 081277778888 a.n Lynk ${randomSuffix}`,
         custom_ref: lynkMitraRef
       })
     });
@@ -541,7 +541,7 @@ async function runTestSuite() {
       body: JSON.stringify({
         nama: `Mitra Upline ${randomSuffix}`,
         whatsapp: `08112222${randomSuffix}`,
-        rekening_bank: `BCA 11112222 a.n Upline ${randomSuffix}`,
+        rekening_bank: `DANA - 081211112222 a.n Upline ${randomSuffix}`,
         custom_ref: uplineCode
       })
     });
@@ -554,7 +554,7 @@ async function runTestSuite() {
       body: JSON.stringify({
         nama: `Mitra Binaan ${randomSuffix}`,
         whatsapp: `08113333${randomSuffix}`,
-        rekening_bank: `Mandiri 33334444 a.n Binaan ${randomSuffix}`,
+        rekening_bank: `DANA - 081233334444 a.n Binaan ${randomSuffix}`,
         custom_ref: downlineCode,
         upline_ref: uplineCode
       })
@@ -634,7 +634,7 @@ async function runTestSuite() {
       body: JSON.stringify({
         nama: xssPayloadName,
         whatsapp: `08119999${randomSuffix}`,
-        rekening_bank: 'BCA 123456 a.n XSS Test',
+        rekening_bank: 'DANA - 081234567890 a.n XSS Test',
         custom_ref: `xsstest${randomSuffix}`
       })
     });
@@ -649,6 +649,57 @@ async function runTestSuite() {
       body: JSON.stringify({ pembeli_nama: '' })
     });
     assert(resBadOrder.status === 400, 'Validasi menolak pesanan tanpa nama/email (400)');
+
+    // -------------------------------------------------------------
+    // TAHAP 9: Validasi WD Khusus DANA & User Admin Pemantau WD
+    // -------------------------------------------------------------
+    console.log('\n💼 TAHAP 9: Validasi WD Khusus DANA & Panel Admin WD');
+
+    // 9.1 Pendaftaran dengan bank non-DANA harus ditolak
+    const resNonDana = await fetch(`${BASE_URL}/api/mitra/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nama: 'Mitra Non DANA',
+        whatsapp: '081234567890',
+        bank_nama: 'BCA',
+        bank_nomor: '1234567890',
+        bank_pemilik: 'NON DANA'
+      })
+    });
+    assert(resNonDana.status === 400, 'Pendaftaran rekening non-DANA ditolak (400)');
+
+    // 9.2 Halaman Admin tersedia
+    const resAdminPage = await fetch(`${BASE_URL}/admin`);
+    assert(resAdminPage.status === 200, 'GET /admin merespons 200 OK');
+
+    // 9.3 Akses API Admin tanpa kunci ditolak 403
+    const resAdminNoAuth = await fetch(`${BASE_URL}/api/admin/withdrawals`);
+    assert(resAdminNoAuth.status === 403, 'GET /api/admin/withdrawals tanpa kunci ditolak (403)');
+
+    // 9.4 Akses API Admin dengan kunci berhasil & menemukan request WD mitra
+    const adminKey = process.env.ADMIN_KEY || 'gotongroyong-admin';
+    const resAdminList = await fetch(`${BASE_URL}/api/admin/withdrawals`, {
+      headers: { 'x-admin-key': adminKey }
+    });
+    assert(resAdminList.status === 200, 'GET /api/admin/withdrawals dengan kunci valid berhasil (200 OK)');
+    const adminListData = await resAdminList.json();
+    assert(Array.isArray(adminListData.withdrawals) && adminListData.withdrawals.length > 0, 'Admin dapat memantau daftar pengajuan WD DANA');
+
+    const pendingWd = adminListData.withdrawals.find(w => w.status === 'PENDING');
+    if (pendingWd) {
+      const resMarkPaid = await fetch(`${BASE_URL}/api/admin/withdrawals/${pendingWd.id}/status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-key': adminKey
+        },
+        body: JSON.stringify({ status: 'PAID', admin_note: 'Transfer DANA sukses (Test)' })
+      });
+      assert(resMarkPaid.status === 200, 'Admin berhasil menandai WD sudah ditransfer ke DANA (PAID)');
+      const markPaidData = await resMarkPaid.json();
+      assert(markPaidData.withdrawal.status === 'PAID', 'Status WD berubah menjadi PAID di database');
+    }
 
     console.log('\n================================================================');
     console.log(`🎉 SEMUA PENGUJIAN SELESAI: ${passedTests}/${totalTests} UJI COBA BERHASIL 100%!`);

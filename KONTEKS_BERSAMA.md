@@ -174,3 +174,36 @@
   - Masuk ke menu **Settings** -> **Integrations** -> **Webhooks**.
   - Masukkan URL Webhook: `https://gotongroyong-digital.vercel.app/api/webhook/lynk` lalu klik Save.
   - Salin Secret / Merchant Key yang dimunculkan Lynk.id ke pengaturan server atau jalankan pengujian pembayaran perdana.
+
+---
+
+## 1 Desember 2026 — User Admin Pemantau WD & Pembatasan Pencairan Khusus Akun DANA
+
+- **Diperbarui**: 2026-12-01 (11:45 WIB), Antigravity AI
+- **Tujuan & Arahan Pengguna**: Menyediakan halaman/user Admin untuk memantau dan memproses pengajuan WD (withdraw) komisi mitra secara manual, serta memastikan seluruh pendaftaran dan pencairan WD mitra hanya melalui akun **DANA**.
+- **Keputusan yang Berlaku**:
+  1. **Pembatasan WD Khusus Akun DANA**:
+     - [server.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/server.js): `POST /api/mitra/register` hanya menerima `bank_nama = 'DANA'` dengan nomor HP DANA valid (diawali `08` atau `628`, 9–15 digit).
+     - [db.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/db.js): `Mitra.withdraw` menolak pencairan apabila akun mitra tidak terdaftar dengan DANA.
+     - [public/mitra.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/mitra.html): Form pendaftaran dikunci khusus **Akun DANA**, tombol WD diarahkan ke **Tarik ke Akun DANA**, dan ditambahkan tabel **Riwayat Penarikan Komisi (WD DANA)**.
+  2. **User Admin & Panel Pemantauan WD**:
+     - [public/admin.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/admin.html) (route `/admin`): Login menggunakan `ADMIN_KEY`, menampilkan statistik WD (`PENDING`, `PAID`, `REJECTED`), nomor DANA tujuan lengkap dengan tombol salin, link WA mitra, serta aksi **Sudah Transfer (`PAID`)** dan **Tolak & Kembalikan Saldo (`REJECTED`)**.
+     - Endpoint Admin di [server.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/server.js): `POST /api/admin/login`, `GET /api/admin/withdrawals`, dan `POST /api/admin/withdrawals/:id/status` (diproteksi `x-admin-key`).
+     - Helper `Withdrawals` di [db.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/db.js) mengelola pembaruan status secara atomik dan mengembalikan saldo mitra otomatis bila WD ditolak.
+- **Artefak dan Lokasi**:
+  - [db.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/db.js)
+  - [server.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/server.js)
+  - [public/mitra.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/mitra.html)
+  - [public/admin.html](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/public/admin.html)
+  - [test_complete_system.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/test_complete_system.js)
+  - [stress_test_100_users.js](file:///D:/GDRIVE/00_OTAK_AI/02_PROYEK/Ekonomi%20Gotong%20Royong/stress_test_100_users.js)
+  - Laporan: [LAPORAN_ADMIN_WD_DANA_2026-12-01.md](file:///D:/GDRIVE/00_OTAK_AI/05_OUTPUT/Ekonomi%20Gotong%20Royong/LAPORAN_ADMIN_WD_DANA_2026-12-01.md)
+- **Pengujian serta Bukti**:
+  - `node --check` pada `db.js`, `server.js`, `test_complete_system.js`, `stress_test_100_users.js` lulus (exit code 0).
+  - `node test_complete_system.js`: **93/93 uji coba PASS 100%** (mencakup Tahap 1–9: aset, header keamanan, referral, DOKU, Lynk.id webhook HMAC-SHA256 & auto-create, proteksi PDF, anti-race condition WD, komisi 2-tingkat, sanitasi XSS, validasi pendaftaran non-DANA ditolak 400, serta autentikasi & pemrosesan WD di `/admin`).
+- **Kendala yang Belum Selesai**:
+  - Set `ADMIN_KEY`, `LYNKID_PRODUCT_URL`, dan `LYNKID_SECRET_KEY` di Environment Variables Vercel, lalu commit & push perubahan ke `origin/main`.
+- **Langkah Berikutnya**:
+  - Uji `node test_complete_system.js` di terminal lokal.
+  - Set `ADMIN_KEY`, `LYNKID_PRODUCT_URL`, dan `LYNKID_SECRET_KEY` di Environment Variables Vercel.
+  - Commit & push perubahan ke GitHub/Vercel, lalu akses `/admin` untuk memantau request WD.

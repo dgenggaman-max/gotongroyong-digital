@@ -55,6 +55,8 @@ db.exec(`
     nominal INTEGER NOT NULL,
     status TEXT DEFAULT 'PENDING',
     catatan TEXT,
+    admin_note TEXT,
+    processed_at TEXT,
     created_at TEXT NOT NULL
   );
 `);
@@ -67,6 +69,8 @@ try { db.exec('ALTER TABLE orders ADD COLUMN komisi_upline INTEGER DEFAULT 0;');
 try { db.exec('ALTER TABLE mitra ADD COLUMN bank_nama TEXT;'); } catch (e) {}
 try { db.exec('ALTER TABLE mitra ADD COLUMN bank_nomor TEXT;'); } catch (e) {}
 try { db.exec('ALTER TABLE mitra ADD COLUMN bank_pemilik TEXT;'); } catch (e) {}
+try { db.exec('ALTER TABLE withdrawals ADD COLUMN admin_note TEXT;'); } catch (e) {}
+try { db.exec('ALTER TABLE withdrawals ADD COLUMN processed_at TEXT;'); } catch (e) {}
 
 // Helpers Database
 const Mitra = {
@@ -165,6 +169,15 @@ const Mitra = {
     }
     const mitra = Mitra.getByRef(ref_code);
     if (!mitra) throw new Error('Mitra tidak ditemukan.');
+
+    // Pastikan pencairan (WD) hanya melalui akun DANA yang valid
+    const bankNameUpper = String(mitra.bank_nama || '').trim().toUpperCase();
+    const rekUpper = String(mitra.rekening_bank || '').trim().toUpperCase();
+    const isDana = bankNameUpper === 'DANA' || rekUpper.startsWith('DANA');
+    if (!isDana) {
+      throw new Error('Pencairan komisi (WD) hanya dapat dilakukan melalui akun DANA.');
+    }
+
     if (mitra.saldo_tersedia < amount) throw new Error('Saldo tersedia tidak mencukupi untuk penarikan.');
 
     const now = new Date().toISOString();
@@ -280,4 +293,72 @@ const Orders = {
   }
 };
 
-module.exports = { db, Mitra, Orders };
+const Withdrawals = {
+  getByMitraId: (mitra_id) => {
+    return db.prepare(`
+      SELECT id, mitra_id, nominal, status, catatan, admin_note, processed_at, created_at
+      FROM withdrawals
+      WHERE mitra_id = ?
+      ORDER BY id DESC
+    `).all(mitra_id);
+  },
+
+  getAll: (statusFilter = null) => {
+    let query = `
+      SELECT
+        w.id, w.mitra_id, w.nominal, w.status, w.catatan, w.admin_note, w.processed_at, w.created_at,
+        m.ref_code, m.nama as mitra_nama, m.whatsapp as mitra_whatsapp,
+        m.rekening_bank, m.bank_nama, m.bank_nomor, m.bank_pemilik
+      FROM withdrawals w
+      JOIN mitra m ON m.id = w.mitra_id
+    `;
+    const params = [];
+    if (statusFilter && ['PENDING', 'PAID', 'REJECTED'].includes(String(statusFilter).toUpperCase())) {
+      query += ' WHERE w.status = ?';
+      params.push(String(statusFilter).toUpperCase());
+    }
+    query += ' ORDER BY w.id DESC';
+    return db.prepare(query).all(...params);
+  },
+
+  updateStatus: (id, newStatus, adminNote = '') => {
+    const cleanStatus = String(newStatus || '').trim().toUpperCase();
+    if (!['PAID', 'REJECTED'].includes(cleanStatus)) {
+      throw new Error('Status penarikan tidak valid. Gunakan PAID atau REJECTED.');
+    }
+
+    const wd = db.prepare('SELECT * FROM withdrawals WHERE id = ?').get(id);
+    if (!wd) throw new Error('Data pengajuan WD tidak ditemukan.');
+    if (wd.status !== 'PENDING') {
+      throw new Error(`Pengajuan WD #${id} sudah berstatus ${wd.status}.`);
+    }
+
+    const now = new Date().toISOString();
+    const updateRes = db.prepare(`
+      UPDATE withdrawals
+      SET status = ?, admin_note = ?, processed_at = ?
+      WHERE id = ? AND status = 'PENDING'
+    `).run(cleanStatus, adminNote || '', now, id);
+
+    if (updateRes.changes === 0) {
+      throw new Error('Pengajuan WD sudah diproses oleh permintaan lain.');
+    }
+
+    // Jika ditolak admin, kembalikan saldo tersedia ke mitra secara otomatis
+    if (cleanStatus === 'REJECTED') {
+      db.prepare('UPDATE mitra SET saldo_tersedia = saldo_tersedia + ? WHERE id = ?').run(wd.nominal, wd.mitra_id);
+    }
+
+    return db.prepare(`
+      SELECT
+        w.id, w.mitra_id, w.nominal, w.status, w.catatan, w.admin_note, w.processed_at, w.created_at,
+        m.ref_code, m.nama as mitra_nama, m.whatsapp as mitra_whatsapp,
+        m.rekening_bank, m.bank_nama, m.bank_nomor, m.bank_pemilik
+      FROM withdrawals w
+      JOIN mitra m ON m.id = w.mitra_id
+      WHERE w.id = ?
+    `).get(id);
+  }
+};
+
+module.exports = { db, Mitra, Orders, Withdrawals };
