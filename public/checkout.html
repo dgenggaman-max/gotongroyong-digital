@@ -97,57 +97,6 @@
         </p>
 
         <!-- Opsi Bantuan / Transfer Bank Alternatif (Collapsible) -->
-        <div class="pt-2 border-t border-slate-100">
-          <button id="toggleBankManual" type="button" class="w-full text-center text-xs text-slate-500 hover:text-indigo-700 font-semibold py-1 transition flex items-center justify-center space-x-1">
-            <span>🏦 Pilihan Alternatif: Transfer Bank Manual / WhatsApp</span>
-            <span id="toggleArrow" class="text-[10px]">▼</span>
-          </button>
-
-          <div id="bankManualBox" class="hidden mt-3 space-y-3 pt-2">
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs space-y-2">
-              <div class="text-[11px] text-slate-600">
-                Silakan transfer pas sejumlah <strong class="text-indigo-700">Rp 5.000</strong> ke salah satu rekening:
-              </div>
-            </div>
-
-            <div class="space-y-2 text-xs">
-              <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between shadow-xs">
-                <div>
-                  <div class="font-bold text-slate-800 flex items-center space-x-1">
-                    <span class="px-1 py-0.2 bg-blue-100 text-blue-800 font-extrabold rounded text-[10px]">BCA</span>
-                    <span>Bank Central Asia</span>
-                  </div>
-                  <div class="text-sm font-mono font-extrabold text-slate-900 mt-0.5 select-all">0281234567</div>
-                  <div class="text-[10px] text-slate-400">a.n Gotong Royong Digital</div>
-                </div>
-                <button onclick="copyText('0281234567', 'Nomor rekening BCA')" class="py-1 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300">
-                  Salin
-                </button>
-              </div>
-
-              <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between shadow-xs">
-                <div>
-                  <div class="font-bold text-slate-800 flex items-center space-x-1">
-                    <span class="px-1 py-0.2 bg-yellow-100 text-yellow-800 font-extrabold rounded text-[10px]">MANDIRI</span>
-                    <span>Bank Mandiri</span>
-                  </div>
-                  <div class="text-sm font-mono font-extrabold text-slate-900 mt-0.5 select-all">1310012345678</div>
-                  <div class="text-[10px] text-slate-400">a.n Gotong Royong Digital</div>
-                </div>
-                <button onclick="copyText('1310012345678', 'Nomor rekening Mandiri')" class="py-1 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg border border-slate-300">
-                  Salin
-                </button>
-              </div>
-            </div>
-
-            <button id="btnWaConfirm" type="button"
-              class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-extrabold rounded-xl text-xs transition flex items-center justify-center space-x-2">
-              <span>💬 Konfirmasi Transfer via WhatsApp Admin</span>
-              <span>➔</span>
-            </button>
-          </div>
-        </div>
-
       </div>
 
       <!-- Mode Demo / Pengujian Lokal -->
