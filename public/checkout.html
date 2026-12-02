@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -193,45 +193,7 @@
     let orderDetails = null;
     let paymentCheckoutUrl = null;
 
-    // Toggle Manual Bank Accordion
-    const toggleBankBtn = document.getElementById('toggleBankManual');
-    const bankBox = document.getElementById('bankManualBox');
-    const toggleArrow = document.getElementById('toggleArrow');
-    toggleBankBtn.addEventListener('click', () => {
-      const isHidden = bankBox.classList.contains('hidden');
-      if (isHidden) {
-        bankBox.classList.remove('hidden');
-        toggleArrow.textContent = '▲';
-      } else {
-        bankBox.classList.add('hidden');
-        toggleArrow.textContent = '▼';
-      }
-    });
 
-    function copyText(val, label) {
-      navigator.clipboard.writeText(val).then(() => {
-        alert(`${label} (${val}) berhasil disalin!`);
-      }).catch(() => {
-        prompt('Silakan salin manual:', val);
-      });
-    }
-
-    function openWhatsAppConfirm() {
-      if (!orderDetails) return;
-      const text = `Halo Admin GotongRoyong.Digital, saya ingin konfirmasi pembayaran untuk pesanan:
-📦 Produk: ${orderDetails.product_name}
-🔢 Order ID: ${orderDetails.order_id}
-💰 Nominal: Rp ${Number(orderDetails.harga).toLocaleString('id-ID')}
-👤 Nama: ${orderDetails.pembeli_nama}
-📱 WhatsApp: ${orderDetails.pembeli_wa || '-'}
-
-Saya sudah melakukan transfer. Mohon segera diaktifkan akses paketnya. Terima kasih!`;
-
-      const waUrl = `https://wa.me/62895325977175?text=${encodeURIComponent(text)}`;
-      window.open(waUrl, '_blank');
-    }
-
-    document.getElementById('btnWaConfirm').addEventListener('click', openWhatsAppConfirm);
 
     // Ambil Tautan Kasir Pembayaran
     async function preparePaymentCheckout() {
