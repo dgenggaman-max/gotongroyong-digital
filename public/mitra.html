@@ -728,11 +728,11 @@
       let text = '';
 
       if (num === 1) {
-        text = `Cuma modal pasang status WA doang, dapat komisi Rp 25.000 (50%) per penjualan langsung masuk rekening! 🔥\n\nBUKAN MLM, tanpa tutup poin! 2 orang beli aja udah 100% BALIK MODAL + UNTUNG.\n\nYang mau paket usaha 670+ produk digital siap jual cuma Rp 49.999 sekali bayar seumur hidup, cek di sini ya:\n👉 ${linkBuku}`;
+        text = `Lagi ngumpulin aset digital buat belajar atau jualan online? Ini ada paket lengkap isi 670+ aset digital, 50 video materi bisnis, sama e-book panduan 30 hari, harganya Rp 49.999 aja sekali bayar.\n\nEnaknya lagi, kalau nanti teman-teman ikut beli lewat link kita, ada bagi hasil Rp 25.000 per transaksi. Santai aja, nggak ada target apa-apa.\n\nKalau mau lihat isinya, cek di sini ya:\n👉 ${linkBuku}`;
       } else if (num === 2) {
-        text = `PROMO GILA-GILAAN HARI INI! 🚀\n\nDapat E-Book Rencana Usaha 30 Hari "Membangun yang Bernilai" + 50 E-Course Bisnis CUANLAGI + 500 Aset Univ Digital + 120 Database Template Siap Jual.\n\nTotal nilai jutaan rupiah cuma Rp 49.999! Sekali beli langsung bisa dipelajari dan dijual kembali 100% untung.\n\nAmbil promonya sekarang:\n👉 ${linkBuku}`;
+        text = `Barangkali ada yang lagi butuh bahan belajar atau template siap pakai buat usaha digital:\n\nDi paket ini sudah dapat E-Book "Membangun yang Bernilai", 50 Video Course CUANLAGI, 500+ aset digital, dan 120 template siap pakai. Semuanya cukup Rp 49.999 sekali akses selamanya.\n\nDetail lengkapnya bisa dicek di sini:\n👉 ${linkBuku}`;
       } else if (num === 3) {
-        text = `Lagi cari penghasilan sampingan dari rumah modal HP? 🤝\n\nYuk gabung jadi mitra Gotong Royong Digital. 100% GRATIS daftar, jual produk dapat Rp 25.000 (50%) per paket + pasif income tim Rp 5.000.\n\nSaya bimbing langsung sampai bisa! Daftar gratis lewat link kemitraan resmi ini:\n👉 ${linkMitra}`;
+        text = `Buat yang mau nambah pemasukan santai dari HP, bisa ikut program afiliasi Gotong Royong Digital.\n\nDaftar gratis, nggak ada target bulanan. Tinggal bagikan link produknya — tiap ada yang beli, kita dapat bagi hasil 50% (Rp 25.000), plus apresiasi Rp 5.000 kalau teman yang kita ajak ikut merekomendasikan.\n\nKalau mau coba lihat-lihat, daftarnya lewat sini ya:\n👉 ${linkMitra}`;
       }
 
       navigator.clipboard.writeText(text);
@@ -756,7 +756,7 @@
     // Share WA Buku / Paket
     document.getElementById('btnShareWaBuku').addEventListener('click', () => {
       const link = document.getElementById('dashLinkBuku').value;
-      const text = `Halo rekan-rekan! Mau dapat paket lengkap usaha digital (E-Book 30 Hari + 670+ Produk Digital Siap Jual + 50 Video Masterclass Bisnis) cuma promo Rp 49.999 sekali bayar? Bahkan bisa langsung dijual lagi cuma pasang status dapat komisi Rp 25.000/penjualan! Cek selengkapnya di sini: ${link}`;
+      const text = `Halo! Lagi butuh aset digital buat belajar atau jualan? Ini ada paket lengkap (E-Book 30 Hari + 670+ Aset Digital + 50 Video Materi Bisnis) cuma Rp 49.999 sekali bayar. Kalau ikut bagikan link-nya, ada bagi hasil Rp 25.000 tiap ada yang beli. Cek detailnya di sini ya: ${link}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     });
 
@@ -765,13 +765,13 @@
       const linkInput = document.getElementById('dashLinkMitra');
       linkInput.select();
       navigator.clipboard.writeText(linkInput.value);
-      alert('Tautan ajak mitra berhasil disalin! (Anda dapat pasif income 10% = Rp 5.000 per transaksi yang mereka hasilkan)');
+      alert('Tautan ajak rekan berhasil disalin! (Anda mendapat apresiasi 10% = Rp 5.000 per transaksi dari rekan yang Anda ajak)');
     });
 
     // Share WA Mitra
     document.getElementById('btnShareWaMitra').addEventListener('click', () => {
       const link = document.getElementById('dashLinkMitra');
-      const text = `Yuk gabung jadi mitra Gotong Royong Digital! 100% Gratis, tinggal pasang status WA dapat bagi hasil Rp 25.000 (50%) tiap penjualan + bonus pasif Rp 5.000 dari tim. Daftar sekarang: ${link.value}`;
+      const text = `Buat yang mau ikut program afiliasi Gotong Royong Digital, daftarnya gratis dan santai tanpa target. Bagikan link produknya, dapat bagi hasil Rp 25.000 tiap penjualan + apresiasi Rp 5.000 kalau rekan yang diajak ikut berjualan. Cek di sini: ${link.value}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     });
 
