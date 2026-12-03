@@ -24,10 +24,14 @@
           <span class="text-xs bg-amber-100 text-amber-900 font-semibold px-2 py-0.5 rounded-full ml-2">Portal Kemitraan 2 Tingkat</span>
         </div>
       </div>
-      <div>
-        <a href="/" class="text-sm font-semibold text-slate-600 hover:text-indigo-700 transition">
+      <div class="flex items-center space-x-3">
+        <a href="/" class="text-xs sm:text-sm font-semibold text-slate-600 hover:text-indigo-700 transition">
           ← Kembali ke Toko
         </a>
+        <button type="button" id="btnOpenLoginModal"
+          class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl transition shadow-xs">
+          Login
+        </button>
       </div>
     </div>
   </header>
@@ -123,6 +127,19 @@
             class="w-full px-4 py-3.5 sm:py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm outline-none transition">
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Email Aktif (Untuk Login)</label>
+            <input type="email" id="regEmail" required placeholder="nama@email.com"
+              class="w-full px-4 py-3.5 sm:py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm outline-none transition">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Buat Kata Sandi</label>
+            <input type="password" id="regPassword" required minlength="6" placeholder="Minimal 6 karakter"
+              class="w-full px-4 py-3.5 sm:py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm outline-none transition">
+          </div>
+        </div>
+
         <!-- Data Rekening / E-Wallet Terstruktur -->
         <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-3.5">
           <div class="flex items-center justify-between pb-2 border-b border-slate-200">
@@ -181,18 +198,6 @@
         </button>
       </form>
 
-      <!-- Pilihan Masuk Cepat jika sudah punya kode -->
-      <div class="mt-6 pt-5 border-t border-slate-200 text-center">
-        <p class="text-xs sm:text-sm font-bold text-slate-700 mb-2">Sudah punya akun mitra? Masuk ke Dashboard Anda</p>
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-center max-w-sm mx-auto">
-          <input type="text" id="inputCariRef" placeholder="Kode Referral atau No. WhatsApp Anda"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btnCekRef').click();}"
-            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-          <button type="button" id="btnCekRef" class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-xs">
-            Masuk Dashboard
-          </button>
-        </div>
-      </div>
     </div>
 
     <!-- Tampilan 2: Dashboard Mitra (Aktif Ketika Terpilih Mitra) -->
@@ -450,6 +455,34 @@
 
   </main>
 
+  <!-- Modal Login Mitra (Email & Kata Sandi) -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative">
+      <button type="button" id="btnCloseLoginModal" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      <div class="text-center mb-5">
+        <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 font-black flex items-center justify-center text-xl mx-auto mb-2">🔐</div>
+        <h3 class="text-lg font-extrabold text-slate-900">Login Akun Mitra</h3>
+        <p class="text-xs text-slate-500 mt-1">Masuk menggunakan email dan kata sandi yang Anda buat saat mendaftar.</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Email</label>
+          <input type="email" id="loginEmail" required placeholder="nama@email.com"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kata Sandi</label>
+          <input type="password" id="loginPassword" required placeholder="Masukkan kata sandi"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none">
+        </div>
+        <button type="submit" id="btnLoginSubmit"
+          class="w-full py-3.5 bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold rounded-xl text-sm transition shadow-md">
+          Masuk ke Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
   <footer class="bg-slate-900 text-slate-400 py-6 text-center text-xs">
     <div class="max-w-6xl mx-auto px-4">
       <p>© 2026 GotongRoyong.Digital — Solusi Mandiri Bagi Hasil Karya Digital (50% Penjual - 10% Upline - 40% Admin)</p>
@@ -691,6 +724,8 @@
       const payload = {
         nama: document.getElementById('regNama').value.trim(),
         whatsapp: document.getElementById('regWa').value.trim(),
+        email: document.getElementById('regEmail').value.trim(),
+        password: document.getElementById('regPassword').value,
         bank_nama: bankNama,
         bank_nomor: bankNomor,
         bank_pemilik: bankPemilik,
@@ -720,15 +755,47 @@
       }
     });
 
-    // Cek Akun Manual
-    document.getElementById('btnCekRef').addEventListener('click', () => {
-      const val = document.getElementById('inputCariRef').value.trim();
-      if (!val) {
-        alert('Masukkan Kode Referral atau Nomor WhatsApp Anda terlebih dahulu.');
-        document.getElementById('inputCariRef').focus();
-        return;
+    // Modal Login Mitra (Email & Kata Sandi)
+    const loginModal = document.getElementById('loginModal');
+    document.getElementById('btnOpenLoginModal').addEventListener('click', () => {
+      loginModal.classList.remove('hidden');
+      document.getElementById('loginEmail').focus();
+    });
+    document.getElementById('btnCloseLoginModal').addEventListener('click', () => {
+      loginModal.classList.add('hidden');
+    });
+    loginModal.addEventListener('click', (e) => {
+      if (e.target === loginModal) loginModal.classList.add('hidden');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnLoginSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/mitra/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.success && data.ref_code) {
+          loginModal.classList.add('hidden');
+          fetchMitraDashboard(data.ref_code);
+        } else {
+          alert(data.error || 'Email atau kata sandi salah.');
+        }
+      } catch (err) {
+        alert('Gagal menghubungi server: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk ke Dashboard';
       }
-      fetchMitraDashboard(val);
     });
 
     // Salin Template Promo dengan Tautan Referral Otomatis

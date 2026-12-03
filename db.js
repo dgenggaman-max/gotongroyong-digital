@@ -1,4 +1,5 @@
 const { DatabaseSync } = require('node:sqlite');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -71,6 +72,23 @@ try { db.exec('ALTER TABLE mitra ADD COLUMN bank_nomor TEXT;'); } catch (e) {}
 try { db.exec('ALTER TABLE mitra ADD COLUMN bank_pemilik TEXT;'); } catch (e) {}
 try { db.exec('ALTER TABLE withdrawals ADD COLUMN admin_note TEXT;'); } catch (e) {}
 try { db.exec('ALTER TABLE withdrawals ADD COLUMN processed_at TEXT;'); } catch (e) {}
+try { db.exec('ALTER TABLE mitra ADD COLUMN email TEXT;'); } catch (e) {}
+try { db.exec('ALTER TABLE mitra ADD COLUMN password_hash TEXT;'); } catch (e) {}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  const keyBuf = Buffer.from(keyHex, 'hex');
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  if (keyBuf.length !== derived.length) return false;
+  return crypto.timingSafeEqual(keyBuf, derived);
+}
 
 // Helpers Database
 const Mitra = {
@@ -120,18 +138,25 @@ const Mitra = {
     const bank_nama = bank_data?.bank_nama || null;
     const bank_nomor = bank_data?.bank_nomor || null;
     const bank_pemilik = bank_data?.bank_pemilik || null;
+    const email = (typeof namaOrObj === 'object' && namaOrObj.email)
+      ? String(namaOrObj.email).trim().toLowerCase()
+      : null;
+    const password_hash = (typeof namaOrObj === 'object' && namaOrObj.password)
+      ? hashPassword(namaOrObj.password)
+      : null;
 
     const now = new Date().toISOString();
     const stmt = db.prepare(`
-      INSERT INTO mitra (ref_code, nama, whatsapp, rekening_bank, bank_nama, bank_nomor, bank_pemilik, upline_ref, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO mitra (ref_code, nama, whatsapp, rekening_bank, bank_nama, bank_nomor, bank_pemilik, upline_ref, email, password_hash, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    const info = stmt.run(ref_code, nama, whatsapp, rekening_bank, bank_nama, bank_nomor, bank_pemilik, validUpline, now);
+    const info = stmt.run(ref_code, nama, whatsapp, rekening_bank, bank_nama, bank_nomor, bank_pemilik, validUpline, email, password_hash, now);
     return {
       id: info.lastInsertRowid,
       ref_code,
       nama,
       whatsapp,
+      email,
       rekening_bank,
       bank_nama,
       bank_nomor,
@@ -140,6 +165,14 @@ const Mitra = {
       created_at: now
     };
   },
+
+  getByEmail: (email) => {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) return null;
+    return db.prepare('SELECT * FROM mitra WHERE LOWER(email) = ? ORDER BY id DESC LIMIT 1').get(cleanEmail);
+  },
+
+  verifyPassword: (password, storedHash) => verifyPassword(password, storedHash),
 
   getByRef: (ref_code) => {
     return db.prepare('SELECT * FROM mitra WHERE ref_code = ?').get(ref_code);

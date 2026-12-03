@@ -506,11 +506,13 @@ app.get('/api/public-summary', (req, res) => {
 
 // Pendaftaran Mitra Baru (Dengan Validasi & Sanitasi Input Ketat)
 app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
-  const { nama, whatsapp, rekening_bank, bank_nama, bank_nomor, bank_pemilik, custom_ref, upline_ref } = req.body;
+  const { nama, whatsapp, email, password, rekening_bank, bank_nama, bank_nomor, bank_pemilik, custom_ref, upline_ref } = req.body;
 
   // Sanitasi & Validasi Input
   const cleanNama = String(nama || '').trim().replace(/<[^>]*>/g, '').substring(0, 100);
   const cleanWa = String(whatsapp || '').replace(/\D/g, '').substring(0, 20);
+  const cleanEmail = String(email || '').trim().toLowerCase().substring(0, 120);
+  const cleanPassword = String(password || '');
   const cleanBankNamaRaw = String(bank_nama || '').trim().replace(/<[^>]*>/g, '').substring(0, 50);
   const cleanBankNomor = String(bank_nomor || '').trim().replace(/[^0-9]/g, '').substring(0, 20);
   const cleanBankPemilik = String(bank_pemilik || '').trim().replace(/<[^>]*>/g, '').toUpperCase().substring(0, 100);
@@ -550,15 +552,31 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
   const rawUpline = upline_ref || req.currentRef || cookies['ref'] || cookies['ref_code'] || null;
   const targetUpline = rawUpline ? String(rawUpline).trim().replace(/[^a-zA-Z0-9]/g, '').toLowerCase().substring(0, 30) : null;
 
+  if (cleanEmail) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Format email tidak valid.' });
+    }
+    if (Mitra.getByEmail(cleanEmail)) {
+      return res.status(400).json({ error: 'Email ini sudah terdaftar. Silakan klik tombol Login di kanan atas.' });
+    }
+    if (!cleanPassword || cleanPassword.length < 6) {
+      return res.status(400).json({ error: 'Kata sandi wajib diisi minimal 6 karakter.' });
+    }
+  }
+
   try {
-    const newMitra = Mitra.create(
-      cleanNama,
-      cleanWa,
-      finalRekening,
-      cleanCustomRef,
-      targetUpline,
-      { bank_nama: cleanBankNama, bank_nomor: danaNomor, bank_pemilik: danaPemilik }
-    );
+    const newMitra = Mitra.create({
+      nama: cleanNama,
+      whatsapp: cleanWa,
+      email: cleanEmail || null,
+      password: cleanPassword || null,
+      rekening_bank: finalRekening,
+      custom_ref: cleanCustomRef,
+      upline_ref: targetUpline,
+      bank_nama: cleanBankNama,
+      bank_nomor: danaNomor,
+      bank_pemilik: danaPemilik
+    });
     res.json({
       success: true,
       message: 'Pendaftaran mitra gotong royong berhasil!',
@@ -570,6 +588,27 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
 });
 
 // Ambil Data Profil & Statistik Mitra
+app.post('/api/mitra/login', rateLimit(30, 60000), (req, res) => {
+  const { email, password } = req.body || {};
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPassword = String(password || '');
+
+  if (!cleanEmail || !cleanPassword) {
+    return res.status(400).json({ error: 'Email dan kata sandi wajib diisi.' });
+  }
+
+  const mitra = Mitra.getByEmail(cleanEmail);
+  if (!mitra || !mitra.password_hash || !Mitra.verifyPassword(cleanPassword, mitra.password_hash)) {
+    return res.status(401).json({ error: 'Email atau kata sandi salah.' });
+  }
+
+  res.json({
+    success: true,
+    ref_code: mitra.ref_code,
+    nama: mitra.nama
+  });
+});
+
 app.get('/api/mitra/:ref_code', (req, res) => {
   const rawInput = String(req.params.ref_code || '').trim();
   const cleanRef = rawInput.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30);
