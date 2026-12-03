@@ -520,9 +520,9 @@
         .replace(/'/g, '&#39;');
     }
 
-    // Deteksi query param ?ref=xxx saat membuka halaman pendaftaran mitra
+    // Deteksi query param ?ref=xxx atau active_ref dari localStorage saat membuka halaman pendaftaran mitra
     const urlParams = new URLSearchParams(window.location.search);
-    const paramRef = urlParams.get('ref');
+    const paramRef = urlParams.get('ref') || localStorage.getItem('active_ref');
     if (paramRef) {
       document.getElementById('regUplineRef').value = paramRef;
       document.getElementById('uplineName').textContent = paramRef;
