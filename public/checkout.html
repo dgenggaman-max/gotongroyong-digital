@@ -96,6 +96,11 @@
           🔒 Verifikasi otomatis seketika. Tidak perlu konfirmasi manual.
         </p>
 
+        <button id="btnRetryNewOrder" type="button"
+          class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition border border-slate-200">
+          🔄 Gagal Bayar? Buat Kode Pembayaran Baru
+        </button>
+
         <!-- Opsi Bantuan / Transfer Bank Alternatif (Collapsible) -->
       </div>
 
@@ -364,6 +369,39 @@
     });
 
     loadOrder();
+    // Tombol Bayar Ulang dengan Kode Baru jika gagal bayar / kadaluarsa
+    document.getElementById('btnRetryNewOrder').addEventListener('click', async () => {
+      if (!orderDetails) return;
+      const btn = document.getElementById('btnRetryNewOrder');
+      btn.disabled = true;
+      btn.textContent = 'Membuat kode pembayaran baru...';
+      try {
+        const res = await fetch(`${API_BASE}/api/orders/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pembeli_nama: orderDetails.pembeli_nama,
+            pembeli_email: orderDetails.pembeli_email,
+            pembeli_wa: orderDetails.pembeli_wa,
+            ref_code: orderDetails.ref_code || localStorage.getItem('active_ref') || '',
+            force_new: true
+          })
+        });
+        const data = await res.json();
+        if (data.success && data.redirect_url) {
+          localStorage.setItem('last_order_id', data.order_id);
+          window.location.href = data.redirect_url;
+        } else {
+          alert(data.error || 'Gagal membuat kode pembayaran baru.');
+          btn.disabled = false;
+          btn.textContent = '🔄 Gagal Bayar? Buat Kode Pembayaran Baru';
+        }
+      } catch (err) {
+        alert('Gagal menghubungi server: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = '🔄 Gagal Bayar? Buat Kode Pembayaran Baru';
+      }
+    });
   </script>
 </body>
 </html>

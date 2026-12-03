@@ -541,6 +541,9 @@ app.post('/api/mitra/register', rateLimit(20, 60000), async (req, res) => {
   if (cleanWa.length < 9 || cleanWa.length > 16) {
     return res.status(400).json({ error: 'Nomor WhatsApp tidak valid (9-16 digit angka).' });
   }
+  if (Mitra.getByWhatsapp && await Mitra.getByWhatsapp(cleanWa)) {
+    return res.status(400).json({ error: 'Nomor WhatsApp ini sudah terdaftar sebagai mitra. Silakan klik tombol Login di kanan atas.' });
+  }
   if (!danaNomor || danaNomor.length < 9 || danaNomor.length > 15 || !/^(08|628)/.test(danaNomor)) {
     return res.status(400).json({ error: 'Nomor akun DANA tidak valid. Gunakan nomor HP DANA aktif (diawali 08 atau 628, 9-15 digit).' });
   }
@@ -832,6 +835,19 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
   }
   if (cleanWa.length < 9 || cleanWa.length > 16) {
     return res.status(400).json({ error: 'Nomor WhatsApp pembeli tidak valid (9-16 digit angka).' });
+  }
+
+  // Proteksi duplikat pesanan PENDING untuk email/WA yang sama (kecuali user meminta bayar ulang dengan kode baru)
+  if (!req.body.force_new && Orders.getByEmailOrWaPending) {
+    const existingPending = await Orders.getByEmailOrWaPending(cleanEmail, cleanWa);
+    if (existingPending) {
+      return res.json({
+        success: true,
+        order_id: existingPending.order_id,
+        redirect_url: `/checkout/${existingPending.order_id}`,
+        reused: true
+      });
+    }
   }
 
   const cookies = parseCookies(req);
