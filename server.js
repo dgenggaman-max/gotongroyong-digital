@@ -571,19 +571,36 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
 
 // Ambil Data Profil & Statistik Mitra
 app.get('/api/mitra/:ref_code', (req, res) => {
-  const cleanRef = String(req.params.ref_code || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30);
-  const mitra = Mitra.getByRef(cleanRef);
+  const rawInput = String(req.params.ref_code || '').trim();
+  const cleanRef = rawInput.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30);
+  let mitra = Mitra.getByRef(cleanRef);
+
+  // Jika tidak ketemu via ref_code, coba cari berdasarkan nomor WhatsApp (08... / 628...)
   if (!mitra) {
-    return res.status(404).json({ error: 'Mitra tidak ditemukan.' });
+    const digits = rawInput.replace(/\D/g, '');
+    if (digits.length >= 9) {
+      const variants = [digits];
+      if (digits.startsWith('08')) variants.push('62' + digits.slice(1));
+      if (digits.startsWith('628')) variants.push('0' + digits.slice(2));
+      for (const wa of variants) {
+        mitra = db.prepare('SELECT * FROM mitra WHERE whatsapp = ? ORDER BY id DESC LIMIT 1').get(wa);
+        if (mitra) break;
+      }
+    }
   }
 
-  const directOrders = Orders.getByRef(cleanRef);
+  if (!mitra) {
+    return res.status(404).json({ error: 'Akun mitra tidak ditemukan. Pastikan Kode Referral atau Nomor WhatsApp benar.' });
+  }
+
+  const refCode = mitra.ref_code;
+  const directOrders = Orders.getByRef(refCode);
   const paidDirectOrders = directOrders.filter(o => o.status === 'PAID');
 
-  const uplineOrders = Orders.getUplineOrders ? Orders.getUplineOrders(cleanRef) : [];
+  const uplineOrders = Orders.getUplineOrders ? Orders.getUplineOrders(refCode) : [];
   const paidUplineOrders = uplineOrders.filter(o => o.status === 'PAID');
 
-  const downlines = Mitra.getDownlines ? Mitra.getDownlines(cleanRef) : [];
+  const downlines = Mitra.getDownlines ? Mitra.getDownlines(refCode) : [];
   const withdrawals = Withdrawals.getByMitraId ? Withdrawals.getByMitraId(mitra.id) : [];
 
   let uplineInfo = null;

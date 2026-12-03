@@ -185,7 +185,7 @@
       <div class="mt-6 pt-5 border-t border-slate-200 text-center">
         <p class="text-xs sm:text-sm font-bold text-slate-700 mb-2">Sudah punya akun mitra? Masuk ke Dashboard Anda</p>
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-center max-w-sm mx-auto">
-          <input type="text" id="inputCariRef" placeholder="Kode Referral Anda (misal: yadi123)"
+          <input type="text" id="inputCariRef" placeholder="Kode Referral atau No. WhatsApp Anda"
             onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btnCekRef').click();}"
             class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
           <button type="button" id="btnCekRef" class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-xs">
@@ -723,7 +723,12 @@
     // Cek Akun Manual
     document.getElementById('btnCekRef').addEventListener('click', () => {
       const val = document.getElementById('inputCariRef').value.trim();
-      if (val) fetchMitraDashboard(val);
+      if (!val) {
+        alert('Masukkan Kode Referral atau Nomor WhatsApp Anda terlebih dahulu.');
+        document.getElementById('inputCariRef').focus();
+        return;
+      }
+      fetchMitraDashboard(val);
     });
 
     // Salin Template Promo dengan Tautan Referral Otomatis
