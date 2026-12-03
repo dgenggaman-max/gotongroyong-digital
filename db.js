@@ -1,3 +1,6 @@
+if (process.env.DATABASE_URL) {
+  module.exports = require('./db_pg');
+} else {
 const { DatabaseSync } = require('node:sqlite');
 const crypto = require('node:crypto');
 const path = require('node:path');
@@ -409,4 +412,15 @@ const Withdrawals = {
   }
 };
 
-module.exports = { db, Mitra, Orders, Withdrawals };
+const getPublicSummary = () => {
+  const totalMitra = db.prepare('SELECT COUNT(*) as count FROM mitra').get();
+  const totalOrders = db.prepare("SELECT COUNT(*) as count, SUM(harga) as omzet, SUM(komisi_mitra + komisi_upline) as komisi FROM orders WHERE status = 'PAID'").get();
+  return {
+    total_mitra: totalMitra ? totalMitra.count : 0,
+    total_buku_terjual: totalOrders ? totalOrders.count : 0,
+    total_komisi_tersalurkan: (totalOrders && totalOrders.komisi) ? totalOrders.komisi : 0
+  };
+};
+
+module.exports = { db, Mitra, Orders, Withdrawals, getPublicSummary };
+}

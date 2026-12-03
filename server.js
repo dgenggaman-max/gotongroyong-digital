@@ -1,8 +1,8 @@
-const express = require('express');
+﻿const express = require('express');
 const path = require('node:path');
 const fs = require('node:fs');
 const QRCode = require('qrcode');
-const { db, Mitra, Orders, Withdrawals } = require('./db');
+const { db, Mitra, Orders, Withdrawals, getPublicSummary } = require('./db');
 const { Doku } = require('./doku');
 const { LynkId } = require('./lynkid');
 
@@ -23,7 +23,7 @@ if (!process.env.APP_BASE_URL) {
 // ================= KEAMANAN SIBER & HARDENING =================
 
 // 1. Header Keamanan HTTP Standar OWASP
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('X-XSS-Protection', '1; mode=block');
@@ -33,7 +33,7 @@ app.use((req, res, next) => {
 });
 
 // 2. Middleware CORS Terkontrol & Aman
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Client-Id, Request-Id, Request-Timestamp, Signature, x-admin-key');
@@ -54,7 +54,7 @@ app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 // 4. Rate Limiting Ringan In-Memory (Perlindungan Serangan Brute-Force & Flood)
 const rateLimitMap = new Map();
-const rateLimit = (maxRequests = 60, windowMs = 60000) => (req, res, next) => {
+const rateLimit = (maxRequests = 60, windowMs = 60000) => async (req, res, next) => {
   if (process.env.NODE_ENV === 'test') return next();
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '127.0.0.1';
   const key = `${req.path}:${ip}`;
@@ -94,16 +94,16 @@ const parseCookies = (req) => {
 };
 
 // Middleware Pelacak Referral (?ref=xxx)
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const cookies = parseCookies(req);
   const refQuery = req.query.ref;
 
   if (refQuery) {
     const cleanRef = String(refQuery).toLowerCase().replace(/[^a-z0-9]/g, '').trim().substring(0, 30);
-    const existingMitra = Mitra.getByRef(cleanRef);
+    const existingMitra = await Mitra.getByRef(cleanRef);
     if (existingMitra) {
       if (cookies['last_ref'] !== cleanRef) {
-        Mitra.incrementClick(cleanRef);
+        await Mitra.incrementClick(cleanRef);
         res.setHeader('Set-Cookie', [
           `ref=${cleanRef}; Max-Age=${60 * 60 * 24 * 30}; Path=/; SameSite=Lax`,
           `last_ref=${cleanRef}; Max-Age=${60 * 60 * 24 * 30}; Path=/; SameSite=Lax`
@@ -138,30 +138,30 @@ const PRODUCT = {
 };
 
 // Route Halaman
-app.get('/', (req, res) => {
+app.get('/', async (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.get('/mitra', (req, res) => {
+app.get('/mitra', async (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'mitra.html'));
 });
 
-app.get('/admin', (req, res) => {
+app.get('/admin', async (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-app.get('/checkout/:order_id', (req, res) => {
+app.get('/checkout/:order_id', async (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'checkout.html'));
 });
 
-app.get('/success/:order_id', (req, res) => {
+app.get('/success/:order_id', async (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'success.html'));
 });
 
 // ================= API PAYMENT GATEWAY DOKU =================
 
 // Cek Status Konfigurasi DOKU
-app.get('/api/doku/config', (req, res) => {
+app.get('/api/doku/config', async (req, res) => {
   const cfg = Doku.getConfig();
   res.json({
     isConfigured: cfg.isConfigured,
@@ -173,7 +173,7 @@ app.get('/api/doku/config', (req, res) => {
 });
 
 // Simpan Konfigurasi DOKU (Diproteksi Keamanan Admin / Localhost)
-app.post('/api/doku/config', (req, res) => {
+app.post('/api/doku/config', async (req, res) => {
   const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
   const adminKey = req.headers['x-admin-key'] || req.body.adminKey;
   if (!isLocal && adminKey !== (process.env.ADMIN_KEY || 'gotongroyong-admin')) {
@@ -269,7 +269,7 @@ app.post('/api/orders/:order_id/doku-checkout', async (req, res) => {
 });
 
 // Webhook Notifikasi Pembayaran dari DOKU (Verifikasi Keamanan Kriptografis HMAC-SHA256 & Anti-Replay)
-app.post('/api/doku/notification', (req, res) => {
+app.post('/api/doku/notification', async (req, res) => {
   const rawBody = req.rawBody || JSON.stringify(req.body);
   const result = Doku.verifyNotification(req.headers, rawBody);
 
@@ -304,7 +304,7 @@ app.post('/api/doku/notification', (req, res) => {
 // ================= API PAYMENT GATEWAY LYNK.ID (VERSI A - HYBRID WEBHOOK) =================
 
 // Cek Konfigurasi Lynk.id
-app.get('/api/lynkid/config', (req, res) => {
+app.get('/api/lynkid/config', async (req, res) => {
   const cfg = LynkId.getConfig();
   const proto = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
   const baseUrl = `${proto}://${req.get('host')}`;
@@ -319,7 +319,7 @@ app.get('/api/lynkid/config', (req, res) => {
 });
 
 // Simpan Konfigurasi Lynk.id (Diproteksi Keamanan Admin / Localhost)
-app.post('/api/lynkid/config', (req, res) => {
+app.post('/api/lynkid/config', async (req, res) => {
   const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
   const adminKey = req.headers['x-admin-key'] || req.body.adminKey;
   if (!isLocal && adminKey !== (process.env.ADMIN_KEY || 'gotongroyong-admin')) {
@@ -346,7 +346,7 @@ app.post('/api/lynkid/config', (req, res) => {
 });
 
 // Buat Checkout Lynk.id Terarah
-app.post('/api/orders/:order_id/lynkid-checkout', (req, res) => {
+app.post('/api/orders/:order_id/lynkid-checkout', async (req, res) => {
   const cleanOrderId = String(req.params.order_id || '').trim();
   const order = Orders.getById(cleanOrderId);
   if (!order) {
@@ -368,7 +368,7 @@ app.post('/api/orders/:order_id/lynkid-checkout', (req, res) => {
 });
 
 // Webhook Notifikasi Pembayaran Lynk.id (Verifikasi Kriptografis HMAC-SHA256 & Distribusi Komisi 2-Tingkat)
-app.post(['/api/webhook/lynk', '/api/lynkid/webhook', '/api/lynk/webhook'], (req, res) => {
+app.post(['/api/webhook/lynk', '/api/lynkid/webhook', '/api/lynk/webhook'], async (req, res) => {
   const rawBody = req.rawBody || JSON.stringify(req.body);
   const result = LynkId.verifyWebhook(req.headers, rawBody, req.body);
 
@@ -418,11 +418,11 @@ app.post(['/api/webhook/lynk', '/api/lynkid/webhook', '/api/lynk/webhook'], (req
     let komisi_upline = 0;
 
     if (ref_code) {
-      const directMitra = Mitra.getByRef(ref_code);
+      const directMitra = await Mitra.getByRef(ref_code);
       if (directMitra) {
         komisi_mitra = PRODUCT.commission_mitra;
         if (directMitra.upline_ref) {
-          const uplineMitra = Mitra.getByRef(directMitra.upline_ref);
+          const uplineMitra = await Mitra.getByRef(directMitra.upline_ref);
           if (uplineMitra) {
             upline_ref = uplineMitra.ref_code;
             komisi_upline = PRODUCT.commission_upline;
@@ -431,7 +431,7 @@ app.post(['/api/webhook/lynk', '/api/lynkid/webhook', '/api/lynk/webhook'], (req
       }
     }
 
-    order = Orders.create({
+    order = await Orders.create({
       pembeli_nama: result.customer.nama || 'Pelanggan Lynk.id',
       pembeli_email: result.customer.email || 'customer@lynk.id',
       pembeli_wa: result.customer.whatsapp || '08123456789',
@@ -463,10 +463,10 @@ app.post(['/api/webhook/lynk', '/api/lynkid/webhook', '/api/lynk/webhook'], (req
 // ================= ENDPOINT BISNIS & SISTEM AFILIASI =================
 
 // Informasi Produk & Referral Aktif
-app.get('/api/product-info', (req, res) => {
+app.get('/api/product-info', async (req, res) => {
   let mitraInfo = null;
   if (req.currentRef) {
-    const m = Mitra.getByRef(req.currentRef);
+    const m = await Mitra.getByRef(req.currentRef);
     if (m) {
       mitraInfo = { nama: m.nama, ref_code: m.ref_code };
     }
@@ -492,7 +492,7 @@ app.get('/api/product-info', (req, res) => {
 });
 
 // Ringkasan Publik Platform Gotong Royong
-app.get('/api/public-summary', (req, res) => {
+app.get('/api/public-summary', async (req, res) => {
   const totalMitra = db.prepare('SELECT COUNT(*) as count FROM mitra').get().count;
   const totalOrders = db.prepare("SELECT COUNT(*) as count, SUM(harga) as omzet, SUM(komisi_mitra + komisi_upline) as komisi FROM orders WHERE status = 'PAID'").get();
 
@@ -505,7 +505,7 @@ app.get('/api/public-summary', (req, res) => {
 });
 
 // Pendaftaran Mitra Baru (Dengan Validasi & Sanitasi Input Ketat)
-app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
+app.post('/api/mitra/register', rateLimit(20, 60000), async (req, res) => {
   const { nama, whatsapp, email, password, rekening_bank, bank_nama, bank_nomor, bank_pemilik, custom_ref, upline_ref } = req.body;
 
   // Sanitasi & Validasi Input
@@ -556,7 +556,7 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ error: 'Format email tidak valid.' });
     }
-    if (Mitra.getByEmail(cleanEmail)) {
+    if (await Mitra.getByEmail(cleanEmail)) {
       return res.status(400).json({ error: 'Email ini sudah terdaftar. Silakan klik tombol Login di kanan atas.' });
     }
     if (!cleanPassword || cleanPassword.length < 6) {
@@ -565,7 +565,7 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
   }
 
   try {
-    const newMitra = Mitra.create({
+    const newMitra = await Mitra.create({
       nama: cleanNama,
       whatsapp: cleanWa,
       email: cleanEmail || null,
@@ -588,7 +588,7 @@ app.post('/api/mitra/register', rateLimit(20, 60000), (req, res) => {
 });
 
 // Ambil Data Profil & Statistik Mitra
-app.post('/api/mitra/login', rateLimit(30, 60000), (req, res) => {
+app.post('/api/mitra/login', rateLimit(30, 60000), async (req, res) => {
   const { email, password } = req.body || {};
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanPassword = String(password || '');
@@ -597,7 +597,7 @@ app.post('/api/mitra/login', rateLimit(30, 60000), (req, res) => {
     return res.status(400).json({ error: 'Email dan kata sandi wajib diisi.' });
   }
 
-  const mitra = Mitra.getByEmail(cleanEmail);
+  const mitra = await Mitra.getByEmail(cleanEmail);
   if (!mitra || !mitra.password_hash || !Mitra.verifyPassword(cleanPassword, mitra.password_hash)) {
     return res.status(401).json({ error: 'Email atau kata sandi salah.' });
   }
@@ -609,10 +609,10 @@ app.post('/api/mitra/login', rateLimit(30, 60000), (req, res) => {
   });
 });
 
-app.get('/api/mitra/:ref_code', (req, res) => {
+app.get('/api/mitra/:ref_code', async (req, res) => {
   const rawInput = String(req.params.ref_code || '').trim();
   const cleanRef = rawInput.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30);
-  let mitra = Mitra.getByRef(cleanRef);
+  let mitra = await Mitra.getByRef(cleanRef);
 
   // Jika tidak ketemu via ref_code, coba cari berdasarkan nomor WhatsApp (08... / 628...)
   if (!mitra) {
@@ -622,7 +622,7 @@ app.get('/api/mitra/:ref_code', (req, res) => {
       if (digits.startsWith('08')) variants.push('62' + digits.slice(1));
       if (digits.startsWith('628')) variants.push('0' + digits.slice(2));
       for (const wa of variants) {
-        mitra = db.prepare('SELECT * FROM mitra WHERE whatsapp = ? ORDER BY id DESC LIMIT 1').get(wa);
+        mitra = await (Mitra.getByWhatsapp ? Mitra.getByWhatsapp(wa) : db.prepare('SELECT * FROM mitra WHERE whatsapp = ? ORDER BY id DESC LIMIT 1').get(wa));
         if (mitra) break;
       }
     }
@@ -633,18 +633,18 @@ app.get('/api/mitra/:ref_code', (req, res) => {
   }
 
   const refCode = mitra.ref_code;
-  const directOrders = Orders.getByRef(refCode);
+  const directOrders = await Orders.getByRef(refCode);
   const paidDirectOrders = directOrders.filter(o => o.status === 'PAID');
 
-  const uplineOrders = Orders.getUplineOrders ? Orders.getUplineOrders(refCode) : [];
+  const uplineOrders = Orders.getUplineOrders ? await Orders.getUplineOrders(refCode) : [];
   const paidUplineOrders = uplineOrders.filter(o => o.status === 'PAID');
 
-  const downlines = Mitra.getDownlines ? Mitra.getDownlines(refCode) : [];
-  const withdrawals = Withdrawals.getByMitraId ? Withdrawals.getByMitraId(mitra.id) : [];
+  const downlines = Mitra.getDownlines ? await Mitra.getDownlines(refCode) : [];
+  const withdrawals = Withdrawals.getByMitraId ? await Withdrawals.getByMitraId(mitra.id) : [];
 
   let uplineInfo = null;
   if (mitra.upline_ref) {
-    const uplineMitra = Mitra.getByRef(mitra.upline_ref);
+    const uplineMitra = await Mitra.getByRef(mitra.upline_ref);
     if (uplineMitra) {
       uplineInfo = { nama: uplineMitra.nama, ref_code: uplineMitra.ref_code };
     }
@@ -705,7 +705,7 @@ app.get('/api/mitra/:ref_code', (req, res) => {
 
 // ================= API USER ADMIN (PEMANTAUAN & PROSES WD DANA) =================
 
-const requireAdminAuth = (req, res, next) => {
+const requireAdminAuth = async (req, res, next) => {
   const expectedKey = process.env.ADMIN_KEY || 'gotongroyong-admin';
   const providedKey = String(req.headers['x-admin-key'] || (req.body && req.body.adminKey) || '').trim();
   if (!providedKey || providedKey !== expectedKey) {
@@ -715,17 +715,17 @@ const requireAdminAuth = (req, res, next) => {
 };
 
 // Login Admin
-app.post('/api/admin/login', rateLimit(20, 60000), requireAdminAuth, (req, res) => {
+app.post('/api/admin/login', rateLimit(20, 60000), requireAdminAuth, async (req, res) => {
   res.json({ success: true, message: 'Login admin berhasil.' });
 });
 
 // Pantau Daftar Request WD Mitra
-app.get('/api/admin/mitra', requireAdminAuth, (req, res) => {
-  const list = Mitra.getAll ? Mitra.getAll() : [];
+app.get('/api/admin/mitra', requireAdminAuth, async (req, res) => {
+  const list = Mitra.getAll ? await Mitra.getAll() : [];
   res.json({ success: true, total: list.length, mitra: list });
 });
 
-app.post('/api/admin/mitra/:id/reset-password', requireAdminAuth, (req, res) => {
+app.post('/api/admin/mitra/:id/reset-password', requireAdminAuth, async (req, res) => {
   const id = Number(req.params.id);
   const newPassword = String(req.body?.new_password || '');
   if (!id || Number.isNaN(id)) {
@@ -734,17 +734,17 @@ app.post('/api/admin/mitra/:id/reset-password', requireAdminAuth, (req, res) => 
   if (newPassword.length < 6) {
     return res.status(400).json({ error: 'Kata sandi baru minimal 6 karakter.' });
   }
-  const ok = Mitra.resetPassword(id, newPassword);
+  const ok = await Mitra.resetPassword(id, newPassword);
   if (!ok) {
     return res.status(404).json({ error: 'Mitra tidak ditemukan.' });
   }
   res.json({ success: true, message: 'Kata sandi mitra berhasil direset.' });
 });
 
-app.get('/api/admin/withdrawals', requireAdminAuth, (req, res) => {
+app.get('/api/admin/withdrawals', requireAdminAuth, async (req, res) => {
   const statusFilter = req.query.status || null;
-  const allWithdrawals = Withdrawals.getAll(null);
-  const filtered = statusFilter ? Withdrawals.getAll(statusFilter) : allWithdrawals;
+  const allWithdrawals = await Withdrawals.getAll(null);
+  const filtered = statusFilter ? await Withdrawals.getAll(statusFilter) : allWithdrawals;
 
   const summary = allWithdrawals.reduce((acc, w) => {
     if (w.status === 'PENDING') {
@@ -767,7 +767,7 @@ app.get('/api/admin/withdrawals', requireAdminAuth, (req, res) => {
 });
 
 // Proses Status WD (PAID = Sudah Ditransfer ke DANA, REJECTED = Tolak & Kembalikan Saldo)
-app.post('/api/admin/withdrawals/:id/status', requireAdminAuth, (req, res) => {
+app.post('/api/admin/withdrawals/:id/status', requireAdminAuth, async (req, res) => {
   const wdId = Number(req.params.id);
   if (!Number.isSafeInteger(wdId) || wdId <= 0) {
     return res.status(400).json({ error: 'ID pengajuan WD tidak valid.' });
@@ -777,7 +777,7 @@ app.post('/api/admin/withdrawals/:id/status', requireAdminAuth, (req, res) => {
   const cleanNote = String(admin_note || '').trim().replace(/<[^>]*>/g, '').substring(0, 200);
 
   try {
-    const updated = Withdrawals.updateStatus(wdId, status, cleanNote);
+    const updated = await Withdrawals.updateStatus(wdId, status, cleanNote);
     res.json({
       success: true,
       message: updated.status === 'PAID'
@@ -791,7 +791,7 @@ app.post('/api/admin/withdrawals/:id/status', requireAdminAuth, (req, res) => {
 });
 
 // Pengajuan Penarikan Saldo Komisi Mitra (Proteksi Keamanan Siber & Concurrency Safe)
-app.post('/api/mitra/:ref_code/withdraw', rateLimit(10, 60000), (req, res) => {
+app.post('/api/mitra/:ref_code/withdraw', rateLimit(10, 60000), async (req, res) => {
   const cleanRef = String(req.params.ref_code || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30);
   const { nominal, catatan } = req.body;
   const amount = Number(nominal);
@@ -803,7 +803,7 @@ app.post('/api/mitra/:ref_code/withdraw', rateLimit(10, 60000), (req, res) => {
   const cleanCatatan = String(catatan || '').trim().replace(/<[^>]*>/g, '').substring(0, 200);
 
   try {
-    const wd = Mitra.withdraw(cleanRef, amount, cleanCatatan);
+    const wd = await Mitra.withdraw(cleanRef, amount, cleanCatatan);
     res.json({
       success: true,
       message: 'Permintaan penarikan komisi berhasil dicatat!',
@@ -843,14 +843,14 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
   let komisi_upline = 0;
 
   if (ref_code) {
-    const directMitra = Mitra.getByRef(ref_code);
+    const directMitra = await Mitra.getByRef(ref_code);
     if (directMitra) {
       // Tier 1: Mitra Penjual Langsung dapat 50% (Rp 25.000)
       komisi_mitra = PRODUCT.commission_mitra;
 
       // Tier 2: Upline yang mengajak mitra ini dapat 10% (Rp 5.000)
       if (directMitra.upline_ref) {
-        const uplineMitra = Mitra.getByRef(directMitra.upline_ref);
+        const uplineMitra = await Mitra.getByRef(directMitra.upline_ref);
         if (uplineMitra) {
           upline_ref = uplineMitra.ref_code;
           komisi_upline = PRODUCT.commission_upline;
@@ -860,7 +860,7 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
   }
 
   // Harga selalu mengikat server-side PRODUCT.price (Anti-Manipulasi Harga dari Klien)
-  const order = Orders.create({
+  const order = await Orders.create({
     pembeli_nama: cleanNama,
     pembeli_email: cleanEmail,
     pembeli_wa: cleanWa,
@@ -964,7 +964,7 @@ app.get('/api/orders/:order_id', async (req, res) => {
 });
 
 // Endpoint Katalog 120 Produk Digital Siap Jual
-app.get('/api/package-items', (req, res) => {
+app.get('/api/package-items', async (req, res) => {
   const jsonPath = path.join(__dirname, 'storage', 'products', 'package_items.json');
   if (fs.existsSync(jsonPath)) {
     try {
@@ -1045,7 +1045,7 @@ app.get('/api/orders/:order_id/qr', async (req, res) => {
 });
 
 // Simulasi Bayar Sukses (Diproteksi Keamanan Siber: Hanya untuk Localhost / Mode Demo / Admin Key)
-app.post('/api/orders/:order_id/simulate-pay', (req, res) => {
+app.post('/api/orders/:order_id/simulate-pay', async (req, res) => {
   const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
   const isAdmin = req.headers['x-admin-key'] === (process.env.ADMIN_KEY || 'gotongroyong-admin');
   const isTestOrDev = process.env.NODE_ENV !== 'production' || !process.env.VERCEL;
@@ -1073,13 +1073,13 @@ app.post('/api/orders/:order_id/simulate-pay', (req, res) => {
 });
 
 // Unduh Dokumen Digital Resmi (Proteksi Path Traversal & Status Lunas Wajib)
-app.get('/download/:download_token', (req, res) => {
+app.get('/download/:download_token', async (req, res) => {
   const cleanToken = String(req.params.download_token || '').trim();
   if (!cleanToken || !/^DL-[a-zA-Z0-9_-]+$/.test(cleanToken)) {
     return res.status(400).send('Format token unduhan tidak valid.');
   }
 
-  const order = Orders.getByToken(cleanToken);
+  const order = await Orders.getByToken(cleanToken);
   if (!order) {
     return res.status(404).send('Tautan unduhan tidak valid atau sudah kedaluwarsa.');
   }
