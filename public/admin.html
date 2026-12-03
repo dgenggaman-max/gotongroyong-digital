@@ -117,6 +117,38 @@
         </div>
       </div>
 
+      <!-- Tabel Daftar Mitra Terdaftar & Reset Password -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Daftar Mitra Terdaftar</h2>
+            <p class="text-xs text-slate-500">Pantau mitra yang mendaftar dan bantu reset kata sandi jika mitra lupa password.</p>
+          </div>
+          <button id="btnRefreshMitra" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+            ↻ Muat Ulang Mitra
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                <th class="px-3 py-3 rounded-l-xl">Mitra</th>
+                <th class="px-3 py-3">Email &amp; WA</th>
+                <th class="px-3 py-3">Akun DANA</th>
+                <th class="px-3 py-3">Saldo Tersedia</th>
+                <th class="px-3 py-3 rounded-r-xl text-right">Aksi Admin</th>
+              </tr>
+            </thead>
+            <tbody id="mitraTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyMitraState" class="hidden py-8 text-center text-slate-400 text-xs">
+          Belum ada mitra yang terdaftar.
+        </div>
+      </div>
+
     </section>
 
   </main>
@@ -319,10 +351,86 @@
     });
 
     document.getElementById('filterStatus').addEventListener('change', loadWithdrawals);
-    document.getElementById('btnRefresh').addEventListener('click', loadWithdrawals);
+    document.getElementById('btnRefresh').addEventListener('click', () => { loadWithdrawals(); loadMitraList(); });
+    document.getElementById('btnRefreshMitra').addEventListener('click', loadMitraList);
+
+    async function loadMitraList() {
+      const key = getAdminKey();
+      if (!key) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/mitra`, {
+          headers: { 'x-admin-key': key }
+        });
+        const data = await res.json();
+        const tbody = document.getElementById('mitraTableBody');
+        const empty = document.getElementById('emptyMitraState');
+        if (!data.success || !data.mitra || data.mitra.length === 0) {
+          tbody.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+        tbody.innerHTML = data.mitra.map(m => {
+          const waNum = String(m.whatsapp || '').replace(/^0/, '62');
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-3 align-top">
+                <div class="font-bold text-slate-900">${escapeHtml(m.nama)}</div>
+                <div class="text-[11px] text-slate-500">Ref: <span class="font-mono font-semibold">${escapeHtml(m.ref_code)}</span></div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${new Date(m.created_at).toLocaleString('id-ID')}</div>
+              </td>
+              <td class="px-3 py-3 align-top">
+                <div class="text-xs font-semibold text-slate-800">${escapeHtml(m.email || '-')}</div>
+                ${waNum ? `<a href="https://wa.me/${escapeHtml(waNum)}" target="_blank" class="inline-block text-[11px] text-emerald-700 hover:underline mt-0.5">💬 ${escapeHtml(m.whatsapp)}</a>` : ''}
+              </td>
+              <td class="px-3 py-3 align-top">
+                <div class="text-xs font-mono font-bold text-slate-800">${escapeHtml(m.bank_nomor || '-')}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(m.bank_pemilik || '')}</div>
+              </td>
+              <td class="px-3 py-3 align-top font-extrabold text-slate-900">
+                Rp ${Number(m.saldo_tersedia || 0).toLocaleString('id-ID')}
+              </td>
+              <td class="px-3 py-3 align-top text-right">
+                <button onclick="resetMitraPassword(${Number(m.id)}, '${escapeHtml(m.nama)}')"
+                  class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg border border-indigo-200 text-[11px]">
+                  🔑 Reset Password
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Gagal memuat daftar mitra:', err);
+      }
+    }
+
+    async function resetMitraPassword(id, nama) {
+      const newPassword = prompt(`Masukkan kata sandi baru untuk mitra "${nama}" (minimal 6 karakter):`);
+      if (!newPassword) return;
+      if (newPassword.length < 6) {
+        alert('Kata sandi baru minimal 6 karakter.');
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/mitra/${id}/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminKey() },
+          body: JSON.stringify({ new_password: newPassword })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`Kata sandi untuk "${nama}" berhasil direset!`);
+        } else {
+          alert(data.error || 'Gagal mereset kata sandi.');
+        }
+      } catch (err) {
+        alert('Gagal menghubungi server: ' + err.message);
+      }
+    }
 
     if (getAdminKey()) {
       showAdmin();
+      loadMitraList();
     }
   </script>
 </body>

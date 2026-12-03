@@ -174,6 +174,21 @@ const Mitra = {
 
   verifyPassword: (password, storedHash) => verifyPassword(password, storedHash),
 
+  getAll: () => {
+    return db.prepare(`
+      SELECT id, ref_code, nama, whatsapp, email, bank_nama, bank_nomor, bank_pemilik, upline_ref, total_komisi, saldo_tersedia, created_at
+      FROM mitra
+      ORDER BY id DESC
+      LIMIT 200
+    `).all();
+  },
+
+  resetPassword: (id, newPassword) => {
+    const hash = hashPassword(newPassword);
+    const info = db.prepare('UPDATE mitra SET password_hash = ? WHERE id = ?').run(hash, Number(id));
+    return info.changes > 0;
+  },
+
   getByRef: (ref_code) => {
     return db.prepare('SELECT * FROM mitra WHERE ref_code = ?').get(ref_code);
   },

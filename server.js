@@ -720,6 +720,27 @@ app.post('/api/admin/login', rateLimit(20, 60000), requireAdminAuth, (req, res) 
 });
 
 // Pantau Daftar Request WD Mitra
+app.get('/api/admin/mitra', requireAdminAuth, (req, res) => {
+  const list = Mitra.getAll ? Mitra.getAll() : [];
+  res.json({ success: true, total: list.length, mitra: list });
+});
+
+app.post('/api/admin/mitra/:id/reset-password', requireAdminAuth, (req, res) => {
+  const id = Number(req.params.id);
+  const newPassword = String(req.body?.new_password || '');
+  if (!id || Number.isNaN(id)) {
+    return res.status(400).json({ error: 'ID mitra tidak valid.' });
+  }
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'Kata sandi baru minimal 6 karakter.' });
+  }
+  const ok = Mitra.resetPassword(id, newPassword);
+  if (!ok) {
+    return res.status(404).json({ error: 'Mitra tidak ditemukan.' });
+  }
+  res.json({ success: true, message: 'Kata sandi mitra berhasil direset.' });
+});
+
 app.get('/api/admin/withdrawals', requireAdminAuth, (req, res) => {
   const statusFilter = req.query.status || null;
   const allWithdrawals = Withdrawals.getAll(null);
