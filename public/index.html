@@ -274,8 +274,14 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nomor WhatsApp Aktif <span class="text-rose-500">*</span></label>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nomor WhatsApp / DANA Aktif <span class="text-rose-500">*</span></label>
               <input type="tel" id="pembeli_wa" required placeholder="081234567890"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition font-medium">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Buat Kata Sandi (Untuk Login Mitra) <span class="text-rose-500">*</span></label>
+              <input type="password" id="pembeli_password" required minlength="6" placeholder="Minimal 6 karakter"
                 class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none transition font-medium">
             </div>
 
@@ -486,6 +492,7 @@
         pembeli_nama: document.getElementById('pembeli_nama').value,
         pembeli_email: document.getElementById('pembeli_email').value,
         pembeli_wa: document.getElementById('pembeli_wa').value,
+        pembeli_password: document.getElementById('pembeli_password').value,
         ref_code: localStorage.getItem('active_ref') || ''
       };
 
@@ -499,6 +506,9 @@
         if (data.success && data.redirect_url) {
           if (data.order_id) {
             localStorage.setItem('last_order_id', data.order_id);
+          }
+          if (data.auto_mitra_ref) {
+            localStorage.setItem('gr_active_mitra', data.auto_mitra_ref);
           }
           const targetUrl = (window.location.origin.startsWith('http'))
             ? data.redirect_url

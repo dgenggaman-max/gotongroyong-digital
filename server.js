@@ -906,11 +906,41 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
     }
   }
 
+  // Otomatis buatkan akun mitra jika pembeli belum terdaftar sebagai mitra
+  let autoMitraRef = null;
+  try {
+    const existingByEmail = await Mitra.getByEmail(cleanEmail);
+    const existingByWa = Mitra.getByWhatsapp ? await Mitra.getByWhatsapp(cleanWa) : null;
+    if (existingByEmail) {
+      autoMitraRef = existingByEmail.ref_code;
+    } else if (existingByWa) {
+      autoMitraRef = existingByWa.ref_code;
+    } else {
+      const rawPass = String(req.body.pembeli_password || '');
+      const mitraPass = rawPass.length >= 6 ? rawPass : cleanWa;
+      const newAutoMitra = await Mitra.create({
+        nama: cleanNama,
+        whatsapp: cleanWa,
+        email: cleanEmail,
+        password: mitraPass,
+        rekening_bank: `DANA - ${cleanWa} a.n ${cleanNama.toUpperCase()}`,
+        upline_ref: ref_code || null,
+        bank_nama: 'DANA',
+        bank_nomor: cleanWa,
+        bank_pemilik: cleanNama.toUpperCase()
+      });
+      autoMitraRef = newAutoMitra.ref_code;
+    }
+  } catch (err) {
+    console.warn('Auto-create mitra saat checkout gagal:', err.message);
+  }
+
   res.json({
     success: true,
     order_id: order.order_id,
     payment_url: pregeneratedPaymentUrl,
-    redirect_url: `/checkout/${order.order_id}`
+    redirect_url: `/checkout/${order.order_id}`,
+    auto_mitra_ref: autoMitraRef
   });
 });
 
