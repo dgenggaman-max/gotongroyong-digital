@@ -541,8 +541,15 @@ app.post('/api/mitra/register', rateLimit(20, 60000), async (req, res) => {
   if (cleanWa.length < 9 || cleanWa.length > 16) {
     return res.status(400).json({ error: 'Nomor WhatsApp tidak valid (9-16 digit angka).' });
   }
-  if (Mitra.getByWhatsapp && await Mitra.getByWhatsapp(cleanWa)) {
-    return res.status(400).json({ error: 'Nomor WhatsApp ini sudah terdaftar sebagai mitra. Silakan klik tombol Login di kanan atas.' });
+  const waVariants = [cleanWa];
+  if (cleanWa.startsWith('08')) waVariants.push('62' + cleanWa.slice(1));
+  if (cleanWa.startsWith('628')) waVariants.push('0' + cleanWa.slice(2));
+  if (Mitra.getByWhatsapp) {
+    for (const waVar of waVariants) {
+      if (await Mitra.getByWhatsapp(waVar)) {
+        return res.status(400).json({ error: 'Nomor WhatsApp ini sudah terdaftar sebagai mitra. Silakan klik tombol Login di kanan atas.' });
+      }
+    }
   }
   if (!danaNomor || danaNomor.length < 9 || danaNomor.length > 15 || !/^(08|628)/.test(danaNomor)) {
     return res.status(400).json({ error: 'Nomor akun DANA tidak valid. Gunakan nomor HP DANA aktif (diawali 08 atau 628, 9-15 digit).' });
