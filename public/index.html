@@ -452,11 +452,13 @@
   <script>
     const API_BASE = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'http://localhost:3000';
 
-    // Tangkap ?ref= dari URL dan simpan di localStorage agar tetap terbawa saat beli maupun daftar mitra
+    // Tangkap ?ref= dari URL; jika tidak ada ?ref=, bersihkan active_ref lama agar tidak nyangkut
     const urlParams = new URLSearchParams(window.location.search);
     const urlRef = (urlParams.get('ref') || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     if (urlRef) {
       localStorage.setItem('active_ref', urlRef);
+    } else {
+      localStorage.removeItem('active_ref');
     }
 
     async function loadInfo() {
