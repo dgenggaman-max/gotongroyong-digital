@@ -752,6 +752,18 @@ app.post('/api/admin/mitra/:id/reset-password', requireAdminAuth, async (req, re
   res.json({ success: true, message: 'Kata sandi mitra berhasil direset.' });
 });
 
+app.delete('/api/admin/mitra/:id', requireAdminAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!id || Number.isNaN(id)) {
+    return res.status(400).json({ error: 'ID mitra tidak valid.' });
+  }
+  const ok = Mitra.deleteById ? await Mitra.deleteById(id) : false;
+  if (!ok) {
+    return res.status(404).json({ error: 'Mitra tidak ditemukan.' });
+  }
+  res.json({ success: true, message: 'Akun mitra berhasil dihapus.' });
+});
+
 app.get('/api/admin/withdrawals', requireAdminAuth, async (req, res) => {
   const statusFilter = req.query.status || null;
   const allWithdrawals = await Withdrawals.getAll(null);

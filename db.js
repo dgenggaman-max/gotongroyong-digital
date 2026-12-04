@@ -192,6 +192,12 @@ const Mitra = {
     return info.changes > 0;
   },
 
+  deleteById: (id) => {
+    db.prepare('DELETE FROM withdrawals WHERE mitra_id = ?').run(Number(id));
+    const info = db.prepare('DELETE FROM mitra WHERE id = ?').run(Number(id));
+    return info.changes > 0;
+  },
+
   getByRef: (ref_code) => {
     return db.prepare('SELECT * FROM mitra WHERE ref_code = ?').get(ref_code);
   },

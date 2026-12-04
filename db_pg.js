@@ -114,6 +114,12 @@ const Mitra = {
     return res.rowCount > 0;
   },
 
+  deleteById: async (id) => {
+    await pool.query('DELETE FROM withdrawals WHERE mitra_id = $1', [Number(id)]);
+    const res = await pool.query('DELETE FROM mitra WHERE id = $1', [Number(id)]);
+    return res.rowCount > 0;
+  },
+
   getByRef: async (ref_code) => {
     const res = await pool.query('SELECT * FROM mitra WHERE ref_code = $1', [ref_code]);
     return res.rows[0] || null;

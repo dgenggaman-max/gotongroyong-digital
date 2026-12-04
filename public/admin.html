@@ -303,6 +303,26 @@
       }
     }
 
+    async function deleteMitraAccount(id, nama) {
+      if (!confirm(`Yakin ingin menghapus akun mitra "${nama}" secara permanen dari database?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/mitra/${id}`, {
+          method: 'DELETE',
+          headers: { 'x-admin-key': getAdminKey() }
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`Akun mitra "${nama}" berhasil dihapus.`);
+          loadMitraList();
+          loadWithdrawals();
+        } else {
+          alert(data.error || 'Gagal menghapus akun mitra.');
+        }
+      } catch (err) {
+        alert('Gagal menghubungi server: ' + err.message);
+      }
+    }
+
     function showLogin(errMsg = '') {
       document.getElementById('loginSection').classList.remove('hidden');
       document.getElementById('adminSection').classList.add('hidden');
@@ -402,10 +422,16 @@
                 Rp ${Number(m.saldo_tersedia || 0).toLocaleString('id-ID')}
               </td>
               <td class="px-3 py-3 align-top text-right">
-                <button onclick="resetMitraPassword(${Number(m.id)}, '${escapeHtml(m.nama)}')"
-                  class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg border border-indigo-200 text-[11px]">
-                  🔑 Reset Password
-                </button>
+                <div class="inline-flex items-center space-x-1.5">
+                  <button onclick="resetMitraPassword(${Number(m.id)}, '${escapeHtml(m.nama)}')"
+                    class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg border border-indigo-200 text-[11px]">
+                    🔑 Reset Password
+                  </button>
+                  <button onclick="deleteMitraAccount(${Number(m.id)}, '${escapeHtml(m.nama)}')"
+                    class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg border border-rose-200 text-[11px]">
+                    🗑️ Hapus
+                  </button>
+                </div>
               </td>
             </tr>
           `;
@@ -439,6 +465,26 @@
           alert(`Kata sandi untuk "${nama}" berhasil direset!`);
         } else {
           alert(data.error || 'Gagal mereset kata sandi.');
+        }
+      } catch (err) {
+        alert('Gagal menghubungi server: ' + err.message);
+      }
+    }
+
+    async function deleteMitraAccount(id, nama) {
+      if (!confirm(`Yakin ingin menghapus akun mitra "${nama}" secara permanen dari database?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/mitra/${id}`, {
+          method: 'DELETE',
+          headers: { 'x-admin-key': getAdminKey() }
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`Akun mitra "${nama}" berhasil dihapus.`);
+          loadMitraList();
+          loadWithdrawals();
+        } else {
+          alert(data.error || 'Gagal menghapus akun mitra.');
         }
       } catch (err) {
         alert('Gagal menghubungi server: ' + err.message);
