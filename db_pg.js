@@ -184,6 +184,8 @@ const Mitra = {
 const Orders = {
   create: async (data) => {
     const now = new Date().toISOString();
+    const order_id = data.order_id || ('ORD-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase());
+    const download_token = data.download_token || crypto.randomBytes(16).toString('hex');
     const res = await pool.query(
       `INSERT INTO orders (
         order_id, pembeli_nama, pembeli_email, pembeli_wa,
@@ -192,9 +194,9 @@ const Orders = {
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'PENDING', $12, $13, $14)
       RETURNING *`,
       [
-        data.order_id, data.pembeli_nama, data.pembeli_email, data.pembeli_wa || '',
+        order_id, data.pembeli_nama, data.pembeli_email, data.pembeli_wa || '',
         data.product_id, data.product_name, data.harga, data.ref_code || null, data.komisi_mitra || 0,
-        data.upline_ref || null, data.komisi_upline || 0, data.download_token, data.payment_url || null, now
+        data.upline_ref || null, data.komisi_upline || 0, download_token, data.payment_url || null, now
       ]
     );
     return res.rows[0];
