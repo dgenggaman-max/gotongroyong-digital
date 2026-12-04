@@ -212,6 +212,10 @@ const Orders = {
     await pool.query('UPDATE orders SET payment_url = $1 WHERE order_id = $2', [payment_url, order_id]);
   },
 
+  setPaymentUrl: async (order_id, payment_url) => {
+    await pool.query('UPDATE orders SET payment_url = $1 WHERE order_id = $2', [payment_url, order_id]);
+  },
+
   getByOrderId: async (order_id) => {
     const res = await pool.query('SELECT * FROM orders WHERE order_id = $1', [order_id]);
     return res.rows[0] || null;
