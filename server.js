@@ -731,6 +731,7 @@ app.post('/api/admin/login', rateLimit(20, 60000), requireAdminAuth, async (req,
 
 // Pantau Daftar Request WD Mitra
 app.get('/api/admin/mitra', requireAdminAuth, async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   const list = Mitra.getAll ? await Mitra.getAll() : [];
   res.json({ success: true, total: list.length, mitra: list });
 });

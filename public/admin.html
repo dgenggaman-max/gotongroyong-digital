@@ -364,7 +364,8 @@
         btn.textContent = 'Memuat...';
       }
       try {
-        const res = await fetch(`${API_BASE}/api/admin/mitra`, {
+        const res = await fetch(`${API_BASE}/api/admin/mitra?_t=${Date.now()}`, {
+          cache: 'no-store',
           headers: { 'x-admin-key': key }
         });
         if (res.status === 401) {
