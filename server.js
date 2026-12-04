@@ -844,6 +844,24 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
     return res.status(400).json({ error: 'Nomor WhatsApp pembeli tidak valid (9-16 digit angka).' });
   }
 
+  // Deteksi duplikat Email / Nomor WA di database mitra saat klik Dapatkan Paket Lengkap
+  if (!req.body.force_new) {
+    const existingMitraEmail = await Mitra.getByEmail(cleanEmail);
+    if (existingMitraEmail) {
+      return res.status(400).json({ error: 'Email ini sudah terdaftar di database. Silakan login di Portal Mitra (/mitra) tanpa perlu mendaftar ulang.' });
+    }
+    const orderWaVariants = [cleanWa];
+    if (cleanWa.startsWith('08')) orderWaVariants.push('62' + cleanWa.slice(1));
+    if (cleanWa.startsWith('628')) orderWaVariants.push('0' + cleanWa.slice(2));
+    if (Mitra.getByWhatsapp) {
+      for (const waVar of orderWaVariants) {
+        if (await Mitra.getByWhatsapp(waVar)) {
+          return res.status(400).json({ error: 'Nomor WhatsApp ini sudah terdaftar di database. Silakan login di Portal Mitra (/mitra) tanpa perlu mendaftar ulang.' });
+        }
+      }
+    }
+  }
+
   // Proteksi duplikat pesanan PENDING untuk email/WA yang sama (kecuali user meminta bayar ulang dengan kode baru)
   if (!req.body.force_new && Orders.getByEmailOrWaPending) {
     const existingPending = await Orders.getByEmailOrWaPending(cleanEmail, cleanWa);
