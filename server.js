@@ -827,6 +827,7 @@ app.post('/api/mitra/:ref_code/withdraw', rateLimit(10, 60000), async (req, res)
 
 // Buat Pesanan Baru (Proteksi Parameter Tampering: Harga & Komisi Selalu Diambil Server-Side)
 app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
+  try {
   const { pembeli_nama, pembeli_email, pembeli_wa } = req.body;
 
   // Sanitasi & Validasi Input
@@ -970,6 +971,10 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
     redirect_url: `/checkout/${order.order_id}`,
     auto_mitra_ref: autoMitraRef
   });
+  } catch (err) {
+    console.error('Error /api/orders/create:', err);
+    return res.status(500).json({ error: 'Gagal membuat pesanan: ' + err.message });
+  }
 });
 
 // Detail Pesanan untuk Halaman Checkout & Success (Sinkronisasi Otomatis DOKU)
