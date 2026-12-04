@@ -211,6 +211,11 @@ const Orders = {
     return res.rows[0] || null;
   },
 
+  getById: async (order_id) => {
+    const res = await pool.query('SELECT * FROM orders WHERE order_id = $1', [order_id]);
+    return res.rows[0] || null;
+  },
+
   getByEmailOrWaPending: async (email, wa) => {
     if (email) {
       const res = await pool.query(

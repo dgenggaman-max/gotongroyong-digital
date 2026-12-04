@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const path = require('node:path');
 const fs = require('node:fs');
 const QRCode = require('qrcode');
@@ -202,7 +202,7 @@ app.post('/api/doku/config', async (req, res) => {
 // Buat Transaksi Khusus QRIS Dinamis DOKU
 app.post('/api/orders/:order_id/doku-qris', async (req, res) => {
   const cleanOrderId = String(req.params.order_id).trim();
-  const order = Orders.getById(cleanOrderId);
+  const order = await Orders.getById(cleanOrderId);
   if (!order) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   }
@@ -233,7 +233,7 @@ app.post('/api/orders/:order_id/doku-qris', async (req, res) => {
 // Buat Checkout DOKU Nyata (Semua Channel: VA, E-Wallet, QRIS, Minimarket)
 app.post('/api/orders/:order_id/doku-checkout', async (req, res) => {
   const cleanOrderId = String(req.params.order_id).trim();
-  const order = Orders.getById(cleanOrderId);
+  const order = await Orders.getById(cleanOrderId);
   if (!order) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   }
@@ -281,7 +281,7 @@ app.post('/api/doku/notification', async (req, res) => {
   const { invoice, amount, status } = result;
   console.log(`[DOKU Notification] Webhook valid diterima untuk invoice: ${invoice}, status: ${status}, amount: ${amount}`);
 
-  const order = Orders.getById(invoice);
+  const order = await Orders.getById(invoice);
   if (!order) {
     console.warn(`[DOKU Notification] Order ID ${invoice} tidak ditemukan di database.`);
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
@@ -348,7 +348,7 @@ app.post('/api/lynkid/config', async (req, res) => {
 // Buat Checkout Lynk.id Terarah
 app.post('/api/orders/:order_id/lynkid-checkout', async (req, res) => {
   const cleanOrderId = String(req.params.order_id || '').trim();
-  const order = Orders.getById(cleanOrderId);
+  const order = await Orders.getById(cleanOrderId);
   if (!order) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   }
@@ -383,7 +383,7 @@ app.post(['/api/webhook/lynk', '/api/lynkid/webhook', '/api/lynk/webhook'], asyn
 
   // 1. Cari pesanan berdasarkan Invoice / Order ID
   if (result.invoice) {
-    order = Orders.getById(result.invoice);
+    order = await Orders.getById(result.invoice);
   }
 
   // 2. Jika tidak ditemukan via invoice, cocokkan via email / nomor WA pesanan yang PENDING
@@ -980,7 +980,7 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
 // Detail Pesanan untuk Halaman Checkout & Success (Sinkronisasi Otomatis DOKU)
 app.get('/api/orders/:order_id', async (req, res) => {
   const cleanOrderId = String(req.params.order_id || '').trim();
-  let order = Orders.getById(cleanOrderId);
+  let order = await Orders.getById(cleanOrderId);
   if (!order) {
     return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   }
@@ -1059,7 +1059,7 @@ app.get('/api/package-items', async (req, res) => {
 // Status Channel & QRIS Image Endpoint
 app.get('/api/orders/:order_id/qr', async (req, res) => {
   const cleanOrderId = String(req.params.order_id || '').trim();
-  const order = Orders.getById(cleanOrderId);
+  const order = await Orders.getById(cleanOrderId);
   if (!order) return res.status(404).json({ error: 'Pesanan tidak ditemukan' });
 
   // 1. Cek apakah ada file QRIS statis toko merchant di storage/qris
