@@ -877,7 +877,9 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
   }
 
   const cookies = parseCookies(req);
-  const rawRef = req.body.ref_code || req.currentRef || cookies['ref'] || cookies['ref_code'] || null;
+  const rawRef = (req.body.ref_code !== undefined)
+    ? req.body.ref_code
+    : (req.currentRef || cookies['ref'] || cookies['ref_code'] || null);
   const ref_code = rawRef ? String(rawRef).trim().toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30) : null;
 
   let komisi_mitra = 0;
