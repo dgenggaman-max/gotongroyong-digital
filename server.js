@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const path = require('node:path');
 const fs = require('node:fs');
 const QRCode = require('qrcode');
@@ -124,11 +124,11 @@ const PRODUCT = {
   id: 'PROD-BUKU-01',
   name: 'Membangun yang Bernilai & Mega Bundle 670+ Produk Digital + 50 Masterclass E-Course',
   author: 'Karya Digital Gotong Royong',
-  price: 5000,
-  commission: 2500,           // Kompatibilitas mundur (Demo Rp 5.000)
-  commission_mitra: 2500,     // Tier 1: 50% (Rp 2.500) bagi hasil langsung ke mitra penjual
-  commission_upline: 500,     // Tier 2: 10% (Rp 500) bagi hasil ke rekan pengajak
-  admin_share: 2000,          // Admin: 40% (Rp 2.000) pemeliharaan sistem & produk
+  price: 20000,
+  commission: 10000,          // Kompatibilitas mundur (Rp 20.000)
+  commission_mitra: 10000,    // Tier 1: 50% (Rp 10.000) bagi hasil langsung ke mitra penjual
+  commission_upline: 2000,    // Tier 2: 10% (Rp 2.000) bagi hasil ke rekan pengajak
+  admin_share: 8000,          // Admin: 40% (Rp 8.000) pemeliharaan sistem & produk
   file_path: path.join(__dirname, 'storage', 'products', 'membangun-yang-bernilai.pdf'),
   bundle_links: {
     folder_univ_digital: 'https://drive.google.com/drive/folders/1xOfbEbwqIffo7tqAEbwNdn0VFN0EQ6L_?usp=drive_link',
