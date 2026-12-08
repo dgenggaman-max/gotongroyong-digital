@@ -891,10 +891,12 @@ app.post('/api/orders/create', rateLimit(30, 60000), async (req, res) => {
     }
   }
 
-  // Proteksi duplikat pesanan PENDING untuk email/WA yang sama (kecuali user meminta bayar ulang dengan kode baru)
+  // Proteksi duplikat pesanan PENDING untuk email/WA yang sama (hanya jika harga sama & belum kedaluwarsa 15 menit)
   if (!req.body.force_new && Orders.getByEmailOrWaPending) {
     const existingPending = await Orders.getByEmailOrWaPending(cleanEmail, cleanWa);
-    if (existingPending) {
+    const isSamePrice = existingPending && Number(existingPending.harga) === Number(PRODUCT.price);
+    const isFresh = existingPending && existingPending.created_at && (Date.now() - new Date(existingPending.created_at).getTime() < 15 * 60 * 1000);
+    if (existingPending && isSamePrice && isFresh) {
       return res.json({
         success: true,
         order_id: existingPending.order_id,
