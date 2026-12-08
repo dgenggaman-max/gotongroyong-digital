@@ -207,3 +207,21 @@
   - Uji `node test_complete_system.js` di terminal lokal.
   - Set `ADMIN_KEY`, `LYNKID_PRODUCT_URL`, dan `LYNKID_SECRET_KEY` di Environment Variables Vercel.
   - Commit & push perubahan ke GitHub/Vercel, lalu akses `/admin` untuk memantau request WD.
+
+---
+
+## 8 Desember 2026 — Perombakan Checkout Utama ke DOKU (Client ID BRN-0282-1796695977882)
+
+- **Diperbarui**: 2026-12-08 (10:30 WIB), Antigravity AI
+- **Tujuan & Arahan Pengguna**: Mengganti metode pembayaran utama dari Lynk.id kembali ke DOKU Payment Gateway dengan Client ID baru `BRN-0282-1796695977882`.
+- **Keputusan yang Berlaku**:
+  1. **[doku.js](file:///d:/GDRIVE/00_OTAK_AI/02_PROYEK/02_BISNIS_UMKM/Ekonomi%20Gotong%20Royong/doku.js)**: `DEFAULT_CLIENT_ID` diubah ke `BRN-0282-1796695977882` dengan migrasi otomatis dari Client ID lama (`BRN-0271-...` / `BRN-0205-...`).
+  2. **[public/checkout.html](file:///d:/GDRIVE/00_OTAK_AI/02_PROYEK/02_BISNIS_UMKM/Ekonomi%20Gotong%20Royong/public/checkout.html)**: `preparePaymentCheckout()` diarahkan ke endpoint `/api/orders/:order_id/doku-checkout`.
+  3. **[public/mitra.html](file:///d:/GDRIVE/00_OTAK_AI/02_PROYEK/02_BISNIS_UMKM/Ekonomi%20Gotong%20Royong/public/mitra.html)**: URL webhook pada fungsi salin diarahkan ke `/api/doku/notification`.
+- **Pengujian serta Bukti**:
+  - `node --check doku.js`: Lulus (exit code 0).
+  - `node test_complete_system.js`: Berhenti pada Tahap 2 (`Harga produk pas Rp 49.999` tidak cocok dengan harga aktif server saat ini).
+- **Langkah Berikutnya**:
+  - Set `DOKU_CLIENT_ID=BRN-0282-1796695977882` dan `DOKU_SECRET_KEY` (pasangan Client ID baru) di Environment Variables Vercel.
+  - Pastikan Notification URL di DOKU Back Office mengarah ke `https://gotongroyong-digital.vercel.app/api/doku/notification`.
+  - Commit, push ke GitHub/Vercel, lalu lakukan 1 transaksi uji coba nyata.

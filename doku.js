@@ -14,7 +14,7 @@ if (!fs.existsSync(EXTERNAL_CONFIG_DIR)) {
   } catch (e) {}
 }
 
-const DEFAULT_CLIENT_ID = process.env.DOKU_CLIENT_ID || 'BRN-0205-1796014470006';
+const DEFAULT_CLIENT_ID = process.env.DOKU_CLIENT_ID || 'BRN-0282-1796695977882';
 const DEFAULT_SECRET_KEY = process.env.DOKU_SECRET_KEY || '';
 
 const Doku = {
@@ -29,8 +29,8 @@ const Doku = {
       try {
         const raw = fs.readFileSync(EXTERNAL_CONFIG_FILE, 'utf8');
         const parsed = JSON.parse(raw);
-        // Migrasi otomatis jika masih ada Client ID lama BRN-0271...
-        if (parsed.clientId && parsed.clientId.includes('BRN-0271-1793450501160')) {
+        // Migrasi otomatis jika masih ada Client ID lama
+        if (parsed.clientId && (parsed.clientId.includes('BRN-0271-1793450501160') || parsed.clientId.includes('BRN-0205-1796014470006'))) {
           parsed.clientId = DEFAULT_CLIENT_ID;
           try {
             fs.writeFileSync(EXTERNAL_CONFIG_FILE, JSON.stringify(parsed, null, 2), 'utf8');

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -200,18 +200,18 @@
 
 
 
-    // Ambil Tautan Kasir Pembayaran
+    // Ambil Tautan Kasir Pembayaran DOKU
     async function preparePaymentCheckout() {
       if (!orderId) return null;
       try {
-        const res = await fetch(`${API_BASE}/api/orders/${orderId}/lynkid-checkout`, { method: 'POST' });
+        const res = await fetch(`${API_BASE}/api/orders/${orderId}/doku-checkout`, { method: 'POST' });
         const data = await res.json();
         if (data.success && data.paymentUrl) {
           paymentCheckoutUrl = data.paymentUrl;
           return paymentCheckoutUrl;
         }
       } catch (e) {
-        console.warn('Gagal menyiapkan tautan pembayaran:', e);
+        console.warn('Gagal menyiapkan tautan pembayaran DOKU:', e);
       }
       return null;
     }
@@ -229,7 +229,7 @@
       if (paymentCheckoutUrl) {
         window.location.href = paymentCheckoutUrl;
       } else {
-        alert('Gagal membuka halaman pembayaran otomatis. Silakan klik "Buat Kode Pembayaran Baru" atau coba lagi.');
+        alert('Gagal membuka halaman pembayaran DOKU. Silakan klik "Buat Kode Pembayaran Baru" atau pastikan kredensial DOKU sudah aktif.');
         btn.disabled = false;
         btn.innerHTML = '<span>⚡ Lanjut Bayar Sekarang (Rp 20.000) ➔</span>';
       }

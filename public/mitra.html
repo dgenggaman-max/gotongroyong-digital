@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -495,18 +495,18 @@
 
     function copyWebhookUrl() {
       const el = document.getElementById('dashWebhookUrl');
-      const url = el ? el.textContent.trim() : `${API_BASE}/api/webhook/lynk`;
+      const url = el ? el.textContent.trim() : `${API_BASE}/api/doku/notification`;
       navigator.clipboard.writeText(url).then(() => {
-        alert('URL Webhook Lynk.id berhasil disalin!\nTempel di menu Settings -> Integrations -> Webhook di dashboard Lynk.id Anda.');
+        alert('URL Webhook DOKU berhasil disalin!\nTempel di menu Notification / Webhook URL di DOKU Back Office Anda.');
       }).catch(() => {
-        prompt('Silakan salin manual URL Webhook:', url);
+        prompt('Silakan salin manual URL Webhook DOKU:', url);
       });
     }
 
-    // Inisialisasi Tampilan Webhook URL
-    const lynkWebhookUrl = `${API_BASE}/api/webhook/lynk`;
+    // Inisialisasi Tampilan Webhook URL DOKU
+    const dokuWebhookUrl = `${API_BASE}/api/doku/notification`;
     if (document.getElementById('dashWebhookUrl')) {
-      document.getElementById('dashWebhookUrl').textContent = lynkWebhookUrl;
+      document.getElementById('dashWebhookUrl').textContent = dokuWebhookUrl;
     }
 
     // Proteksi Keamanan Siber: Sanitasi HTML untuk mencegah serangan Stored XSS
