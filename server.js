@@ -619,6 +619,34 @@ app.post('/api/mitra/login', rateLimit(30, 60000), async (req, res) => {
   });
 });
 
+app.post('/api/mitra/reset-password', rateLimit(15, 60000), async (req, res) => {
+  const { email, whatsapp, new_password } = req.body || {};
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanWa = String(whatsapp || '').replace(/[^0-9]/g, '');
+  const cleanNewPassword = String(new_password || '');
+
+  if (!cleanEmail || !cleanWa || cleanNewPassword.length < 6) {
+    return res.status(400).json({ error: 'Email, nomor HP/DANA terdaftar, dan kata sandi baru (min. 6 karakter) wajib diisi.' });
+  }
+
+  const mitra = await Mitra.getByEmail(cleanEmail);
+  if (!mitra) {
+    return res.status(404).json({ error: 'Email mitra tidak ditemukan.' });
+  }
+
+  const normWa = (s) => String(s || '').replace(/[^0-9]/g, '').replace(/^62/, '0');
+  const inputWa = normWa(cleanWa);
+  const storedWa = normWa(mitra.whatsapp);
+  const storedDana = normWa(mitra.bank_nomor);
+
+  if (inputWa !== storedWa && inputWa !== storedDana) {
+    return res.status(401).json({ error: 'Nomor HP/DANA tidak cocok dengan data akun mitra.' });
+  }
+
+  await Mitra.updatePassword(mitra.id, cleanNewPassword);
+  res.json({ success: true, message: 'Kata sandi berhasil diperbarui. Silakan login dengan kata sandi baru.' });
+});
+
 app.get('/api/mitra/:ref_code', async (req, res) => {
   const rawInput = String(req.params.ref_code || '').trim();
   const cleanRef = rawInput.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 30);
