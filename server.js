@@ -643,7 +643,7 @@ app.post('/api/mitra/reset-password', rateLimit(15, 60000), async (req, res) => 
     return res.status(401).json({ error: 'Nomor HP/DANA tidak cocok dengan data akun mitra.' });
   }
 
-  await Mitra.updatePassword(mitra.id, cleanNewPassword);
+  await Mitra.resetPassword(mitra.id, cleanNewPassword);
   res.json({ success: true, message: 'Kata sandi berhasil diperbarui. Silakan login dengan kata sandi baru.' });
 });
 
