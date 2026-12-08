@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const path = require('node:path');
 const fs = require('node:fs');
 const QRCode = require('qrcode');
@@ -124,11 +124,11 @@ const PRODUCT = {
   id: 'PROD-BUKU-01',
   name: 'Membangun yang Bernilai & Mega Bundle 670+ Produk Digital + 50 Masterclass E-Course',
   author: 'Karya Digital Gotong Royong',
-  price: 20000,
-  commission: 10000,          // Kompatibilitas mundur (Rp 20.000)
-  commission_mitra: 10000,    // Tier 1: 50% (Rp 10.000) bagi hasil langsung ke mitra penjual
-  commission_upline: 2000,    // Tier 2: 10% (Rp 2.000) bagi hasil ke rekan pengajak
-  admin_share: 8000,          // Admin: 40% (Rp 8.000) pemeliharaan sistem & produk
+  price: 10000,
+  commission: 5000,           // Kompatibilitas mundur (Rp 10.000)
+  commission_mitra: 5000,     // Tier 1: 50% (Rp 5.000) bagi hasil langsung ke mitra penjual
+  commission_upline: 1000,    // Tier 2: 10% (Rp 1.000) bagi hasil ke rekan pengajak
+  admin_share: 4000,          // Admin: 40% (Rp 4.000) pemeliharaan sistem & produk
   file_path: path.join(__dirname, 'storage', 'products', 'membangun-yang-bernilai.pdf'),
   bundle_links: {
     folder_univ_digital: 'https://drive.google.com/drive/folders/1xOfbEbwqIffo7tqAEbwNdn0VFN0EQ6L_?usp=drive_link',
@@ -730,6 +730,21 @@ app.post('/api/admin/login', rateLimit(20, 60000), requireAdminAuth, async (req,
 });
 
 // Pantau Daftar Request WD Mitra
+app.get('/api/admin/orders', requireAdminAuth, async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  const list = Orders.getAll ? await Orders.getAll() : [];
+  res.json({ success: true, total: list.length, orders: list });
+});
+
+app.post('/api/admin/orders/:order_id/mark-paid', requireAdminAuth, async (req, res) => {
+  const orderId = String(req.params.order_id || '').trim();
+  const updated = await Orders.markAsPaid(orderId);
+  if (!updated) {
+    return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+  }
+  res.json({ success: true, order: updated });
+});
+
 app.get('/api/admin/mitra', requireAdminAuth, async (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   const list = Mitra.getAll ? await Mitra.getAll() : [];
