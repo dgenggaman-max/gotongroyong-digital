@@ -1021,7 +1021,7 @@ app.get('/api/orders/:order_id', async (req, res) => {
     try {
       const dokuStatus = await Doku.checkOrderStatus(order.order_id);
       if (dokuStatus && dokuStatus.transaction?.status === 'SUCCESS') {
-        order = Orders.markPaid(order.order_id);
+        order = await Orders.markPaid(order.order_id);
         console.log(`[DOKU Sync] Order ${order.order_id} terverifikasi LUNAS dari DOKU status API.`);
       }
     } catch (e) {
